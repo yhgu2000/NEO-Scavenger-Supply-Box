@@ -9,6 +9,8 @@
  * data 目录（相对路径是 "data/itemtypes.xml"，此时 img 会找不到，校验会拦下来）。
  */
 
+import { DataError } from './errors'
+
 const ITEM_TYPES_PATH = 'data/itemtypes.xml'
 const TREASURE_TABLE_PATH = 'data/treasuretable.xml'
 
@@ -29,7 +31,7 @@ function normalize(path: string): string {
 
 export function createGameDirectory(files: FileList): GameDirectory {
   if (files.length === 0) {
-    throw new Error('没有选到任何文件，请选择 NEO Scavenger 的游戏根目录')
+    throw new DataError('emptySelection')
   }
 
   const raw = new Map<string, File>()
@@ -64,7 +66,7 @@ export function createGameDirectory(files: FileList): GameDirectory {
     has: (path) => lookup(path) !== undefined,
     async readText(path) {
       const file = lookup(path)
-      if (!file) throw new Error(`目录里找不到 ${path}`)
+      if (!file) throw new DataError('missingFiles', path)
       return file.text()
     },
     imageUrl(path) {
@@ -89,13 +91,13 @@ export interface GameStats {
   readonly images: number
 }
 
-export function checkGameDirectory(directory: GameDirectory): string | null {
+/* 路径常量与错误都集中在文件末尾导出 */
+
+export function checkGameDirectory(directory: GameDirectory): readonly string[] {
   const missing: string[] = []
   if (!directory.has(ITEM_TYPES_PATH)) missing.push(ITEM_TYPES_PATH)
   if (!directory.has(TREASURE_TABLE_PATH)) missing.push(TREASURE_TABLE_PATH)
-  if (missing.length === 0) return null
-
-  return `这个目录里没有 ${missing.join(' 和 ')}。请选择 NEO Scavenger 的游戏根目录（里面能看到 data 和 img 两个文件夹的那个）。`
+  return missing
 }
 
 export { ITEM_TYPES_PATH, TREASURE_TABLE_PATH }

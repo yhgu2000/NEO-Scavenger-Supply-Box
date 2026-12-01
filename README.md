@@ -49,6 +49,7 @@ CheatingMOD.zip
 | 组件 | shadcn/ui |
 | 状态 | `useReducer`，无全局 store |
 | 路由 | 无，单页 |
+| 多语言 | 自建 messages 字典，英文默认，可切中文 |
 | 压缩 | fflate |
 | 后端 | 无 |
 
@@ -62,8 +63,10 @@ src/
 │  ├─ launch/                   启动页
 │  ├─ items/item-grid.tsx       左侧物品网格（底部悬浮搜索）
 │  ├─ mod/mod-editor.tsx        右侧模组编辑器
+│  ├─ common/                   语言切换
 │  ├─ workspace/                顶栏、导出说明
 │  └─ ui/                       shadcn 组件
+├─ i18n/                        文案字典与 Provider
 ├─ lib/game/                    游戏数据层（纯逻辑，无 UI）
 │  ├─ pma-xml.ts                phpMyAdmin 导出的 XML 解析
 │  ├─ item-code.ts              物品代码语法：解析、生成、校验、增删

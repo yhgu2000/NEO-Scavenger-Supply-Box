@@ -8,6 +8,7 @@ import {
   type GameDirectory,
   type GameStats,
 } from './directory'
+import { DataError } from './errors'
 
 export interface LoadedGame {
   readonly directory: GameDirectory
@@ -21,10 +22,10 @@ export interface LoadedGame {
 export async function loadGame(files: FileList): Promise<LoadedGame> {
   const directory = createGameDirectory(files)
 
-  const problem = checkGameDirectory(directory)
-  if (problem) {
+  const missing = checkGameDirectory(directory)
+  if (missing.length > 0) {
     directory.dispose()
-    throw new Error(problem)
+    throw new DataError('missingFiles', missing.join(', '))
   }
 
   try {

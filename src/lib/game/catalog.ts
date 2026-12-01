@@ -10,6 +10,7 @@
  */
 
 import type { TreasureRef } from './item-code'
+import { DataError } from './errors'
 import { parsePmaXml } from './pma-xml'
 
 export interface ItemType {
@@ -145,11 +146,15 @@ export interface CatalogInput {
 
 export function buildCatalog(input: CatalogInput): GameCatalog {
   const items = buildItems(input.itemTypesXml, {})
+  if (items.length === 0) throw new DataError('noItems')
+
   const modItems = buildItems(input.modItemTypesXml, {
     namespace: 'Cheating',
     resolveOwnImage: input.resolveModImage,
   })
+
   const tables = buildTables(input.treasureTableXml, '0')
+  if (tables.length === 0) throw new DataError('noTables')
 
   const itemByQualifiedKey = new Map<string, ItemType>()
   for (const item of [...items, ...modItems]) {

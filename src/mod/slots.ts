@@ -16,8 +16,6 @@ export type SlotId = 'supply' | 'store'
 
 export interface ModSlot {
   readonly id: SlotId
-  readonly title: string
-  readonly subtitle: string
   /** 内容被写回哪个内置文件 */
   readonly sourcePath: string
   /** 该文件里的哪张表 */
@@ -41,8 +39,6 @@ const storeInitial = parseTreasureList(readTreasureValue(modOverlayTreasureTable
 export const MOD_SLOTS: readonly ModSlot[] = [
   {
     id: 'supply',
-    title: '补给箱',
-    subtitle: '打开补给箱时掉出来的东西',
     sourcePath: MOD_MANIFEST.treasureTable,
     tableId: '1',
     namespace: 'Cheating',
@@ -50,8 +46,6 @@ export const MOD_SLOTS: readonly ModSlot[] = [
   },
   {
     id: 'store',
-    title: 'C-Store 货架',
-    subtitle: '进商店时货架上摆的东西',
     sourcePath: MOD_MANIFEST.overlayTreasureTable,
     tableId: '504',
     namespace: '0',

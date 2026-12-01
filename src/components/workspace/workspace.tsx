@@ -1,9 +1,11 @@
 import { useReducer, useState } from 'react'
+import { LanguageToggle } from '@/components/common/language-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ItemGrid } from '@/components/items/item-grid'
 import { ModEditor } from '@/components/mod/mod-editor'
 import { ExportDialog } from '@/components/workspace/export-dialog'
+import { useI18n } from '@/i18n/context'
 import type { ItemType } from '@/lib/game/catalog'
 import type { LoadedGame } from '@/lib/game/load-game'
 import { appendRef, createItemRef, type TreasureToken } from '@/lib/game/item-code'
@@ -48,6 +50,7 @@ interface WorkspaceProps {
 export function Workspace({ game, onReset }: WorkspaceProps) {
   const [state, dispatch] = useReducer(workspaceReducer, INITIAL_STATE)
   const [exportOpen, setExportOpen] = useState(false)
+  const { t } = useI18n()
 
   const { catalog, directory, stats } = game
 
@@ -86,23 +89,30 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
       <header className="flex shrink-0 items-center gap-4 border-b border-border/60 px-5 py-3">
         <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-foreground">NEO Cheatings</span>
+            <span className="text-sm font-medium text-foreground">{t('app.title')}</span>
             <Badge variant="outline">{directory.name}</Badge>
           </div>
           <span className="truncate text-xs text-muted-foreground">
-            {stats.items} 件原版物品 · {catalog.modItems.length} 件模组物品 · {stats.images} 张图片
+            {t('header.stats', {
+              items: stats.items,
+              mod: catalog.modItems.length,
+              images: stats.images,
+            })}
           </span>
         </div>
 
         <div className="ml-auto flex items-center gap-2">
           {issueCount > 0 ? (
-            <span className="text-xs text-destructive">{issueCount} 项数量写反了</span>
+            <span className="text-xs text-destructive">
+              {t('header.invalid', { count: issueCount })}
+            </span>
           ) : null}
+          <LanguageToggle />
           <Button size="sm" variant="ghost" onClick={onReset}>
-            换目录
+            {t('header.changeFolder')}
           </Button>
           <Button size="sm" disabled={issueCount > 0} onClick={handleExport}>
-            下载 Mod
+            {t('header.download')}
           </Button>
         </div>
       </header>

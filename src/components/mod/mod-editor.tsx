@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n/context'
+import type { MessageKey } from '@/i18n/messages'
 import { resolveRef, type GameCatalog } from '@/lib/game/catalog'
 import type { GameDirectory } from '@/lib/game/directory'
 import {
@@ -12,6 +14,16 @@ import {
   type TreasureToken,
 } from '@/lib/game/item-code'
 import { MOD_SLOTS, type SlotId } from '@/mod/slots'
+
+const SLOT_LABEL: Record<SlotId, MessageKey> = {
+  supply: 'editor.supply',
+  store: 'editor.store',
+}
+
+const SLOT_HINT: Record<SlotId, MessageKey> = {
+  supply: 'editor.supplyHint',
+  store: 'editor.storeHint',
+}
 
 interface ModEditorProps {
   readonly catalog: GameCatalog
@@ -57,6 +69,8 @@ export function ModEditor({
   onSelectSlot,
   onTokensChange,
 }: ModEditorProps) {
+  const { t } = useI18n()
+
   const slot = MOD_SLOTS.find((entry) => entry.id === activeSlot) ?? MOD_SLOTS[0]
   const tokens = content[activeSlot]
   const entries = tokens
@@ -85,7 +99,7 @@ export function ModEditor({
             variant={entry.id === activeSlot ? 'secondary' : 'ghost'}
             onClick={() => onSelectSlot(entry.id)}
           >
-            {entry.title}
+            {t(SLOT_LABEL[entry.id])}
             <Badge variant="outline" className="ml-1">
               {countRefs(content[entry.id])}
             </Badge>
@@ -94,14 +108,14 @@ export function ModEditor({
       </div>
 
       <div className="flex shrink-0 items-start justify-between gap-2 px-3 py-2">
-        <p className="text-xs text-muted-foreground">{slot.subtitle}</p>
+        <p className="text-xs text-muted-foreground">{t(SLOT_HINT[slot.id])}</p>
         {dirty ? (
           <Button
             size="xs"
             variant="ghost"
             onClick={() => onTokensChange(activeSlot, slot.initial)}
           >
-            还原
+            {t('editor.reset')}
           </Button>
         ) : null}
       </div>
@@ -109,7 +123,7 @@ export function ModEditor({
       <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {entries.length === 0 ? (
           <li className="mx-1 mt-2 rounded-lg border border-dashed border-border px-3 py-8 text-center text-xs text-muted-foreground">
-            点左边的物品加进来
+            {t('editor.empty')}
           </li>
         ) : null}
 
@@ -124,7 +138,7 @@ export function ModEditor({
           return (
             <li
               key={index}
-              className="group flex items-center gap-2 rounded-lg px-1.5 py-1.5 hover:bg-background"
+              className="group flex items-center gap-2 rounded-lg px-1.5 py-1.5 hover:bg-card"
             >
               <div className="flex size-8 shrink-0 items-center justify-center rounded bg-background ring-1 ring-border/60">
                 {url ? (
@@ -149,23 +163,31 @@ export function ModEditor({
 
               <div className="flex shrink-0 items-center gap-1">
                 <AmountInput
-                  label="最少"
+                  label={t('editor.min')}
                   value={ref.min}
                   onCommit={(value) =>
                     onTokensChange(
                       activeSlot,
-                      replaceRef(tokens, index, withAmount(ref, value, Math.max(value, ref.max ?? value))),
+                      replaceRef(
+                        tokens,
+                        index,
+                        withAmount(ref, value, Math.max(value, ref.max ?? value)),
+                      ),
                     )
                   }
                 />
                 <span className="text-xs text-muted-foreground">-</span>
                 <AmountInput
-                  label="最多"
+                  label={t('editor.max')}
                   value={ref.max}
                   onCommit={(value) =>
                     onTokensChange(
                       activeSlot,
-                      replaceRef(tokens, index, withAmount(ref, Math.min(value, ref.min ?? value), value)),
+                      replaceRef(
+                        tokens,
+                        index,
+                        withAmount(ref, Math.min(value, ref.min ?? value), value),
+                      ),
                     )
                   }
                 />
@@ -174,7 +196,7 @@ export function ModEditor({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="删除这一项"
+                aria-label={t('editor.remove')}
                 className="shrink-0 opacity-0 group-hover:opacity-100"
                 onClick={() => onTokensChange(activeSlot, removeRefAt(tokens, index))}
               >

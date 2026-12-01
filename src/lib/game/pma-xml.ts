@@ -17,6 +17,8 @@
  * 带 pma: 前缀，所以按 qualified name 取 "table" 天然就避开了。
  */
 
+import { DataError } from './errors'
+
 export interface PmaRow {
   readonly table: string
   readonly values: Readonly<Record<string, string>>
@@ -26,7 +28,7 @@ export function parsePmaXml(text: string, source = 'XML'): readonly PmaRow[] {
   const doc = new DOMParser().parseFromString(text, 'application/xml')
 
   if (doc.getElementsByTagName('parsererror').length > 0) {
-    throw new Error(`${source} 不是合法的 XML，文件可能已损坏`)
+    throw new DataError('invalidXml', source)
   }
 
   const rows: PmaRow[] = []
@@ -51,7 +53,7 @@ export function parsePmaXml(text: string, source = 'XML'): readonly PmaRow[] {
   }
 
   if (rows.length === 0) {
-    throw new Error(`${source} 里没有读到任何记录，可能不是游戏的 data 文件`)
+    throw new DataError('noRecords', source)
   }
 
   return rows
