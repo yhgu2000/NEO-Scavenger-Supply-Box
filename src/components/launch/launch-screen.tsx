@@ -18,7 +18,7 @@ export function LaunchScreen({ loading, error, onPick }: LaunchScreenProps) {
   const { t } = useI18n()
 
   return (
-    <div className="relative flex min-h-svh items-center justify-center bg-background px-6 py-12">
+    <div className="relative flex min-h-svh items-center justify-center bg-background px-4 py-8 sm:px-6 sm:py-12">
       <div className="absolute top-3 right-4">
         <LanguageToggle />
       </div>

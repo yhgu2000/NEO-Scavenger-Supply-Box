@@ -90,8 +90,8 @@ export function ModEditor({
   const dirty = serializeTreasureList(tokens) !== serializeTreasureList(slot.initial)
 
   return (
-    <section className="flex w-[26rem] shrink-0 flex-col bg-muted/20">
-      <div className="flex shrink-0 items-center gap-1 border-b border-border/60 p-2">
+    <section className="flex min-h-0 w-full flex-[2] flex-col border-t border-border/60 bg-muted/20 md:w-[26rem] md:flex-none md:border-t-0 md:border-l">
+      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 p-2">
         {MOD_SLOTS.map((entry) => (
           <Button
             key={entry.id}
