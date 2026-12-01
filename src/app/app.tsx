@@ -1,55 +1,37 @@
-import { AppFooter, AppHeader, AppMain } from '@/components/layout/app-shell'
-import { StackExplorer } from '@/components/stack-explorer'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
-import { CONVENTIONS, STACK, STACK_GROUPS } from '@/data/stack'
+import { useState } from 'react'
+import { LaunchScreen } from '@/components/launch/launch-screen'
+import { Workspace } from '@/components/workspace/workspace'
+import { loadGame, type LoadedGame } from '@/lib/game/load-game'
 
 /**
- * 页面层：只做组合与数据传递，不写业务逻辑，也不持有状态。
- * 对应 Astro 里的页面文件（src/pages/index.astro）。
+ * 页面层：只负责"换游戏目录"这一个动作，编辑状态在 Workspace 内部。
  */
 export function App() {
-  return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <AppHeader
-        title="NEO Cheatings"
-        tagline="NEO Scavenger 存档与物品工具 · 骨架就绪"
-      />
+  const [game, setGame] = useState<LoadedGame | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-      <AppMain>
-        <Card>
-          <CardHeader>
-            <CardTitle>这套骨架的约定</CardTitle>
-            <CardDescription>
-              按 Astro 的思路写 React：结构静态、状态内聚、数据先行。
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-              {CONVENTIONS.map((line) => (
-                <li key={line} className="flex gap-2">
-                  <span aria-hidden className="text-border">
-                    —
-                  </span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+  async function handlePick(files: FileList) {
+    setLoading(true)
+    setError(null)
+    try {
+      const loaded = await loadGame(files)
+      setGame(loaded)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '读取游戏目录失败')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-        <Separator />
+  function handleReset() {
+    game?.directory.dispose()
+    setGame(null)
+  }
 
-        <StackExplorer entries={STACK} groups={STACK_GROUPS} />
-      </AppMain>
+  if (!game) {
+    return <LaunchScreen loading={loading} error={error} onPick={handlePick} />
+  }
 
-      <AppFooter />
-    </div>
-  )
+  return <Workspace game={game} onReset={handleReset} />
 }

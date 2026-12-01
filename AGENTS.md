@@ -36,20 +36,34 @@
 
 **组件边界**
 
-- `src/app`、`src/components/layout` 属于"页面层"，只接受可序列化 props，不接收回调、不做副作用。
-- 交互逻辑集中在叶子级的"岛"上（如 `src/components/stack-explorer.tsx`），展示组件保持纯函数。
+- `src/app/` 只管"渲染谁"，不写业务逻辑；编辑状态收在 `src/components/workspace` 的 reducer 里。
+- 跨层传递的**数据**必须是可序列化结构（对象、数组、原始值）。事件回调和 `dispatch` 允许逐层传，但别把状态藏在回调闭包里。
+- 渲染大量条目的列表保持无状态（物品 537 项、掉落表 764 项），状态放在外层。
 
 ## 分层
 
 | 目录 | 职责 |
 | --- | --- |
 | `src/main.tsx` | 唯一挂载点，等价 `<App client:only="react" />` |
-| `src/app/` | 页面组装，只组合不写逻辑 |
+| `src/app/` | 页面组装：选目录 → 渲染工作区 |
+| `src/lib/game/` | 游戏数据层，纯逻辑、无 UI、不 import 组件 |
+| `src/components/launch/` | 启动页 |
+| `src/components/workspace/` | 顶栏、reducer、导出说明 |
+| `src/components/items/` | 物品浏览器 |
+| `src/components/tables/` | 掉落表列表与编辑器 |
 | `src/components/ui/` | shadcn 组件 |
-| `src/components/layout/` | 布局外壳 |
-| `src/components/*` | 业务组件与交互岛 |
-| `src/data/` | 静态数据 |
-| `src/lib/` | 纯函数工具 |
+
+## 游戏数据格式（改解析代码前先看）
+
+这些是从真实文件里核对出来的，别再靠猜：
+
+- **XML 结构**是 phpMyAdmin 导出：`<database><table name="X">` 一行记录，`<column name="Y">` 字段值。`<pma:structure_schemas>` 里还有 `<pma:table>` 的建表语句，按 qualified name 取 `table` 才能避开。
+- **物品代码**：`[模组名:]主组.子组x耐久x最少-最多`。省略模组名 = 当前模组自己，`0:` = 原版。耐久 `1.0` 为满。
+- **纯数字项不是物品**，是嵌套的掉落表 id（如 `505` → “Soda bottle (full)”），原版 764 张表里有 56 张是嵌套的。
+- **分隔符有两种**：`,` 是并列，`|` 是组内随机取一。必须原样保留，别按逗号拆完再拼回去。
+- **文件编码**：UTF-8 无 BOM、CRLF、纯 ASCII。读写不要引入编码变化。
+- **图片**：`vImageList` 是逗号分隔的多张图，常带 `...Stored.png` 收纳态；带 `0:` 前缀的去游戏根 `img/` 取，不带前缀的属于模组自己的 `img/`。
+- 本工具只读原版 `data/`，产物只写 `Mods/Cheating/0/data/treasuretable.xml` 这一层覆盖，不碰 `itemtypes.xml`、`img/`、`getimages.php`。
 
 ## 已定的技术选择
 
