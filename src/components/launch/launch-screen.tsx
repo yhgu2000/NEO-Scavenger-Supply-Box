@@ -1,5 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { Info } from 'lucide-react'
 import { LanguageToggle } from '@/components/common/language-toggle'
+import { AboutDialog } from '@/components/workspace/about-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,19 +17,31 @@ interface LaunchScreenProps {
 
 export function LaunchScreen({ loading, error, onPick }: LaunchScreenProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const { t } = useI18n()
 
   return (
-    <div className="relative flex min-h-svh items-center justify-center bg-background px-4 py-8 sm:px-6 sm:py-12">
+    <div className="relative flex min-h-svh items-center justify-center bg-background px-6 py-12">
       <div className="absolute top-3 right-4">
         <LanguageToggle />
       </div>
 
       <div className="w-full max-w-xl">
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t('app.title')}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              {t('app.title')}
+            </h1>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t('header.about')}
+              title={t('header.about')}
+              onClick={() => setAboutOpen(true)}
+            >
+              <Info />
+            </Button>
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">{t('launch.tagline')}</p>
         </div>
 
@@ -89,6 +103,8 @@ export function LaunchScreen({ loading, error, onPick }: LaunchScreenProps) {
           </li>
         </ul>
       </div>
+
+      {aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
     </div>
   )
 }

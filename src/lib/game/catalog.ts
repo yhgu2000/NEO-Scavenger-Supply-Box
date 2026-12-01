@@ -9,7 +9,7 @@
  * 写在原版覆盖层里指原版物品，写在模组自己的表里指模组物品。
  */
 
-import type { TreasureRef } from './item-code'
+import { parseTreasureList, type TreasureRef } from './item-code'
 import { DataError } from './errors'
 import { parsePmaXml } from './pma-xml'
 
@@ -19,7 +19,7 @@ export interface ItemType {
   readonly namespace: string
   /** 组.子组，即作弊码里的那一段 */
   readonly key: string
-  /** 带命名空间的完整键，如 `0:10.1`、`Cheating:1.2` */
+  /** 带命名空间的完整键，如 `0:10.1`、`cheat:1.2` */
   readonly qualifiedKey: string
   readonly groupId: string
   readonly subgroupId: string
@@ -97,7 +97,7 @@ function buildItems(text: string, options: ItemCatalogOptions): readonly ItemTyp
       qualifiedKey: `${namespace}:${groupId}.${subgroupId}`,
       groupId,
       subgroupId,
-      name: row.values.strName?.trim() || `物品 ${groupId}.${subgroupId}`,
+      name: row.values.strName?.trim() || `#${groupId}.${subgroupId}`,
       desc: row.values.strDesc?.trim() ?? '',
       imageName: image?.name ?? null,
       imageUrl:
@@ -125,7 +125,7 @@ function buildTables(text: string, namespace: string): readonly TreasureTable[] 
     tables.push({
       id,
       namespace,
-      name: row.values.strName?.trim() || `表 ${id}`,
+      name: row.values.strName?.trim() || `#${id}`,
       rawValue: row.values.aTreasures ?? '',
       nested: row.values.bNested?.trim() === '1',
       suppress: row.values.bSuppress?.trim() === '1',
@@ -141,6 +141,8 @@ export interface CatalogInput {
   readonly itemTypesXml: string
   readonly treasureTableXml: string
   readonly modItemTypesXml: string
+  /** 模组的命名空间，也就是 mod 目录名 */
+  readonly modNamespace: string
   readonly resolveModImage: (name: string) => string | null
 }
 
@@ -149,7 +151,7 @@ export function buildCatalog(input: CatalogInput): GameCatalog {
   if (items.length === 0) throw new DataError('noItems')
 
   const modItems = buildItems(input.modItemTypesXml, {
-    namespace: 'Cheating',
+    namespace: input.modNamespace,
     resolveOwnImage: input.resolveModImage,
   })
 
@@ -171,18 +173,21 @@ export function buildCatalog(input: CatalogInput): GameCatalog {
   }
 }
 
-export interface RefResolution {
-  readonly kind: 'item' | 'table' | 'unknown'
-  readonly label: string
-  readonly sublabel: string
-  readonly exists: boolean
-  readonly reason: string | null
-  readonly item: ItemType | null
-}
+export type RefMiss =
+  | { readonly code: 'missingItem'; readonly namespace: string; readonly key: string }
+  | { readonly code: 'missingTable'; readonly id: string }
+  | { readonly code: 'unknownTarget'; readonly text: string }
+
+export type RefResolution =
+  | { readonly exists: true; readonly item: ItemType; readonly table: null }
+  | { readonly exists: true; readonly item: null; readonly table: TreasureTable }
+  | { readonly exists: false; readonly item: null; readonly table: null; readonly miss: RefMiss }
 
 /**
  * 解析一条引用。contextNamespace 是"这条引用写在哪张表所属的命名空间里"：
- * 原版表传 '0'，模组自己的表传 'Cheating'。
+ * 原版表传 '0'，模组自己的表传 'cheat'。
+ *
+ * 只返回结构、不带文案：缺失原因用 RefMiss 的 code 表示，由 UI 层翻译。
  */
 export function resolveRef(
   ref: TreasureRef,
@@ -194,63 +199,77 @@ export function resolveRef(
   if (ref.target.kind === 'item') {
     const key = `${ref.target.groupId}.${ref.target.subgroupId}`
     const item = catalog.itemByQualifiedKey.get(`${namespace}:${key}`)
-
-    if (!item) {
-      return {
-        kind: 'item',
-        label: key,
-        sublabel: '找不到这个物品',
-        exists: false,
-        reason: `命名空间「${namespace}」里没有 ${key}`,
-        item: null,
-      }
-    }
-
-    return {
-      kind: 'item',
-      label: item.name,
-      sublabel: item.desc || key,
-      exists: true,
-      reason: null,
-      item,
-    }
+    return item
+      ? { exists: true, item, table: null }
+      : {
+          exists: false,
+          item: null,
+          table: null,
+          miss: { code: 'missingItem', namespace, key },
+        }
   }
 
   if (ref.target.kind === 'table') {
     const table = catalog.tableById.get(ref.target.id)
-    if (!table) {
-      return {
-        kind: 'table',
-        label: `表 #${ref.target.id}`,
-        sublabel: '掉落表里没有这个 ID',
-        exists: false,
-        reason: `原版 treasuretable.xml 里找不到 id=${ref.target.id} 的表`,
-        item: null,
-      }
-    }
-    return {
-      kind: 'table',
-      label: table.name,
-      sublabel: `嵌套掉落表 #${table.id}`,
-      exists: true,
-      reason: null,
-      item: null,
-    }
+    return table
+      ? { exists: true, item: null, table }
+      : {
+          exists: false,
+          item: null,
+          table: null,
+          miss: { code: 'missingTable', id: ref.target.id },
+        }
   }
 
   return {
-    kind: 'unknown',
-    label: ref.target.text,
-    sublabel: '无法识别的写法',
     exists: false,
-    reason: '这一段既不是 组.子组，也不是掉落表 id',
     item: null,
+    table: null,
+    miss: { code: 'unknownTarget', text: ref.target.text },
   }
 }
 
-export function findTable(
+/** 展开嵌套表时的上限，防止极端数据把页面拖住 */
+const FLATTEN_LIMIT = 500
+
+/**
+ * 把一张嵌套掉落表展开成具体的物品，深度优先、按表里的顺序。
+ *
+ * 按**名字**去重：原版有大量同名但 id 不同的条目（一堆 `food`、`bed roll`），
+ * 按 id 去重会列出一串重复的名字，对"这组是什么"没有帮助。
+ * 遇到环会跳过；limit 让缩略图只要一个时能立刻返回。
+ */
+export function tableItems(
   catalog: GameCatalog,
-  id: string,
-): TreasureTable | undefined {
-  return catalog.tableById.get(id)
+  tableId: string,
+  limit = FLATTEN_LIMIT,
+): readonly ItemType[] {
+  const visitedTables = new Set<string>()
+  const items = new Map<string, ItemType>()
+
+  const walk = (id: string) => {
+    if (items.size >= limit || visitedTables.has(id)) return
+    visitedTables.add(id)
+
+    const table = catalog.tableById.get(id)
+    if (!table) return
+
+    for (const token of parseTreasureList(table.rawValue)) {
+      if (token.kind !== 'ref') continue
+      const { ref } = token
+
+      if (ref.target.kind === 'table') {
+        walk(ref.target.id)
+      } else if (ref.target.kind === 'item') {
+        const key = `${ref.namespace ?? '0'}:${ref.target.groupId}.${ref.target.subgroupId}`
+        const item = catalog.itemByQualifiedKey.get(key)
+        if (item) items.set(item.name.trim().toLowerCase(), item)
+      }
+
+      if (items.size >= limit) return
+    }
+  }
+
+  walk(tableId)
+  return [...items.values()]
 }

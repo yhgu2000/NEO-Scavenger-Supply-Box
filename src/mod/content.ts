@@ -10,6 +10,7 @@
 
 import getModsPhp from './files/getmods.php?raw'
 import getImagesPhp from './files/getimages.php?raw'
+import overlayGameVarsXml from './files/0/data/gamevars.xml?raw'
 import overlayGetImagesPhp from './files/0/getimages.php?raw'
 import overlayTreasureTableXml from './files/0/data/treasuretable.xml?raw'
 import itemTypesXml from './files/data/itemtypes.xml?raw'
@@ -17,6 +18,22 @@ import chargeProfilesXml from './files/data/chargeprofiles.xml?raw'
 import treasureTableXml from './files/data/treasuretable.xml?raw'
 import supplyBoxImage from './files/img/ItmSupplyBox.png?inline'
 import supplyBoxStoredImage from './files/img/x2_ItmSupplyBox.png?inline'
+
+/** mod 的正式名，站点标题和关于面板都用它 */
+export const MOD_NAME = 'NEO Scavenger Cheat Mod'
+
+/**
+ * mod 在游戏里的目录名，同时也是 aTreasures 里引用的命名空间前缀。
+ * 三处必须完全一致：目录名、getmods.php 里的 strModName、引用前缀。
+ */
+export const MOD_NAMESPACE = 'cheat'
+
+/** mod 在游戏根目录下的位置 */
+export const MOD_FOLDER = `mod/${MOD_NAMESPACE}`
+
+/** 补给箱那一条 itemtypes 的 id，以及它的原始容量 */
+export const SUPPLY_BOX_ITEM_ID = '2'
+export const SUPPLY_BOX_DEFAULT_CAPACITY = '4x4'
 
 export interface ModTextFile {
   /** zip 内的路径 */
@@ -31,18 +48,20 @@ export interface ModImageFile {
 
 export const MOD_MANIFEST = {
   getMods: 'getmods.php',
-  getImages: 'Mods/Cheating/getimages.php',
-  overlayGetImages: 'Mods/Cheating/0/getimages.php',
-  overlayTreasureTable: 'Mods/Cheating/0/data/treasuretable.xml',
-  itemTypes: 'Mods/Cheating/data/itemtypes.xml',
-  chargeProfiles: 'Mods/Cheating/data/chargeprofiles.xml',
-  treasureTable: 'Mods/Cheating/data/treasuretable.xml',
+  getImages: `${MOD_FOLDER}/getimages.php`,
+  overlayGetImages: `${MOD_FOLDER}/0/getimages.php`,
+  overlayGameVars: `${MOD_FOLDER}/0/data/gamevars.xml`,
+  overlayTreasureTable: `${MOD_FOLDER}/0/data/treasuretable.xml`,
+  itemTypes: `${MOD_FOLDER}/data/itemtypes.xml`,
+  chargeProfiles: `${MOD_FOLDER}/data/chargeprofiles.xml`,
+  treasureTable: `${MOD_FOLDER}/data/treasuretable.xml`,
 } as const
 
 export const MOD_TEXT_FILES: readonly ModTextFile[] = [
   { path: MOD_MANIFEST.getMods, text: getModsPhp },
   { path: MOD_MANIFEST.getImages, text: getImagesPhp },
   { path: MOD_MANIFEST.overlayGetImages, text: overlayGetImagesPhp },
+  { path: MOD_MANIFEST.overlayGameVars, text: overlayGameVarsXml },
   { path: MOD_MANIFEST.overlayTreasureTable, text: overlayTreasureTableXml },
   { path: MOD_MANIFEST.itemTypes, text: itemTypesXml },
   { path: MOD_MANIFEST.chargeProfiles, text: chargeProfilesXml },
@@ -50,20 +69,17 @@ export const MOD_TEXT_FILES: readonly ModTextFile[] = [
 ]
 
 export const MOD_IMAGES: readonly ModImageFile[] = [
-  { path: 'Mods/Cheating/img/ItmSupplyBox.png', dataUrl: supplyBoxImage },
-  { path: 'Mods/Cheating/img/x2_ItmSupplyBox.png', dataUrl: supplyBoxStoredImage },
+  { path: `${MOD_FOLDER}/img/ItmSupplyBox.png`, dataUrl: supplyBoxImage },
+  { path: `${MOD_FOLDER}/img/x2_ItmSupplyBox.png`, dataUrl: supplyBoxStoredImage },
 ]
 
 export function modItemTypesXml(): string {
   return itemTypesXml
 }
 
-export function modTreasureTableXml(): string {
+/** 补给箱那张表就在这个文件里，没有已安装的模组时拿它当兜底 */
+export function modOwnTreasureTableXml(): string {
   return treasureTableXml
-}
-
-export function modOverlayTreasureTableXml(): string {
-  return overlayTreasureTableXml
 }
 
 /** mod 自带图片，按文件名索引，供物品网格显示 */

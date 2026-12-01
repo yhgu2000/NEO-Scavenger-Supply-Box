@@ -1,12 +1,12 @@
 export type Locale = 'en' | 'zh'
 
 const en = {
-  'app.title': 'NEO Cheatings',
+  'app.title': 'NEO Scavenger Cheat Mod',
   'lang.switch': '中文',
   'lang.label': 'Language',
 
   'launch.tagline':
-    'Build a cheat mod for NEO Scavenger. Browse items on the left, arrange the supply box and the store shelf, then download a mod that is ready to install.',
+    'Build a cheat mod for NEO Scavenger. Browse items on the left, arrange the four loot tables and the parameters, then download a mod that is ready to install.',
   'launch.cardTitle': 'Step 1 — select your game folder',
   'launch.cardDesc':
     'Pick the NEO Scavenger install folder, the one that contains the data and img folders.',
@@ -26,8 +26,18 @@ const en = {
 
   'header.stats': '{items} base items · {mod} mod items · {images} images',
   'header.changeFolder': 'Change folder',
+  'header.settings': 'Parameters (skill points…)',
+  'header.about': 'About',
   'header.download': 'Download mod',
   'header.invalid': '{count} invalid amounts',
+
+  'reset.title': 'Reset',
+  'reset.current': 'Current state',
+  'reset.currentHint': 'Back to what the folder looked like when you opened it.',
+  'reset.vanilla': 'Vanilla',
+  'reset.vanillaHint': 'The game’s own tables and 15 skill points.',
+  'reset.preset': 'Preset',
+  'reset.presetHint': 'The author’s loadout: 49 skill points, radio and supply box at spawn.',
 
   'items.search': 'Search items — click to add',
   'items.countAll': '{count} items, {mod} from the mod',
@@ -35,41 +45,78 @@ const en = {
   'items.empty': 'No items match.',
   'items.mod': 'MOD',
   'items.noImage': 'no image',
+  'items.table': 'Random set',
+  'items.tableCount': '{count} items',
+  'items.tableEmpty': 'Nothing in this set resolves to an item.',
+  'items.prev': 'Previous page',
+  'items.next': 'Next page',
 
   'editor.supply': 'Supply box',
+  'editor.spawn': 'Spawn point',
+  'editor.junk': 'Junk store',
   'editor.store': 'C-Store shelf',
   'editor.supplyHint': 'What drops when the supply box is opened',
+  'editor.spawnHint': 'What the cryo facility yields at the start — the airdrop radio is always here',
+  'editor.junkHint': 'What the Junk store stocks when a new game starts',
   'editor.storeHint': 'What sits on the store shelves',
   'editor.reset': 'Reset',
+  'editor.count': '{count} entries',
   'editor.empty': 'Click an item on the left to add it here',
   'editor.min': 'Minimum amount',
   'editor.max': 'Maximum amount',
   'editor.remove': 'Remove this entry',
 
+  'settings.title': 'Parameters',
+  'settings.intro': 'Written into the mod package. They take effect when a save is loaded or a new game starts.',
+  'settings.loaded': 'Read back from mod/cheat in the folder you picked.',
+  'settings.fallback': 'No installed mod found — these start from the vanilla game.',
+  'settings.skillPoints': 'Skill points',
+  'settings.skillPointsHint': 'Vanilla gives {original} skill points.',
+  'settings.boxTitle': 'Supply box capacity',
+  'settings.boxWidth': 'Width',
+  'settings.boxHeight': 'Height',
+  'settings.boxUnit': 'cells',
+  'settings.boxHint': 'Default 4×4 — barely fits ammo. Widen it and rifles, armour and tools will fit inside.',
+  'settings.close': 'Close',
+
+  'about.title': 'About',
+  'about.body':
+    'A browser-side editor for the NEO Scavenger cheat mod. Pick your game folder, arrange the four loot tables, tune the parameters, then download a package that is ready to install. Everything runs locally — nothing is uploaded.',
+
   'export.title': 'Mod downloaded',
   'export.body':
-    'This is the complete mod — new items, icons, and the two loot tables you just edited. Four steps to install it:',
+    'This is the complete mod — new items, icons, parameters, and the four loot tables you just arranged. Four steps to install it:',
   'export.step1Title': 'Close the game',
   'export.step1Body':
     'Editing files while the game is running can be overwritten or simply ignored.',
   'export.step2Title': 'Unzip the archive',
   'export.step2Body':
-    'You get getmods.php and a Mods folder. Browsers may append (1) to the filename — check before installing.',
+    'You get getmods.php and a mod folder. Browsers may append (1) to the filename — check before installing.',
   'export.step3Title': 'Drop them into the game folder',
   'export.step3Body':
-    'Put getmods.php and Mods next to data and img, overwriting when asked.',
+    'Put getmods.php and the mod folder next to data and img, overwriting when asked.',
   'export.step4Title': 'Relaunch',
   'export.step4Body':
-    'Start a new game or load a save: the supply box and the C-Store will hold what you arranged.',
-  'export.noteReplaceTitle': 'This replaces your existing Mods/Cheating.',
+    'Start a new game or load a save: the supply box, the cryo facility, the Junk store and the C-Store will hold what you arranged.',
+  'export.noteReplaceTitle': 'This replaces your existing mod/cheat.',
   'export.noteReplaceBody':
-    'If you installed this mod before, just overwrite — no need to delete it first.',
+    'Installed a previous version? Overwrite directly. If the old Mods/Cheating folder is still there, delete it — this build no longer uses it.',
   'export.noteUninstallTitle': 'To uninstall:',
   'export.noteUninstallBody':
-    'delete Mods/Cheating and getmods.php, and the game returns to vanilla.',
+    'delete mod/cheat and getmods.php, and the game returns to vanilla.',
   'export.badge': 'No original game assets included',
   'export.close': 'Close',
   'export.gotIt': 'Got it',
+
+  'miss.missingItem': 'Nothing at {namespace}:{key}',
+  'miss.missingTable': 'No loot table with id {id}',
+  'miss.unknownTarget': 'Unrecognised entry: {text}',
+  'issue.unknownTarget': 'Unknown id “{text}”',
+  'issue.emptyNamespace': 'Namespace is empty — put the mod name before the colon.',
+  'issue.format': 'Expected IDxdurabilityxamount',
+  'issue.durability': 'Durability must be a number, e.g. 1.0',
+  'issue.amount': 'Amount must be min-max, e.g. 1-10',
+  'issue.inverted': 'Amounts are flipped: min {min} is larger than max {max}',
 
   'error.emptySelection': 'No files were selected. Pick the NEO Scavenger folder.',
   'error.missingFiles':
@@ -84,12 +131,12 @@ const en = {
 export type MessageKey = keyof typeof en
 
 const zh: Record<MessageKey, string> = {
-  'app.title': 'NEO Cheatings',
+  'app.title': 'NEO Scavenger Cheat Mod',
   'lang.switch': 'English',
   'lang.label': '语言',
 
   'launch.tagline':
-    '为 NEO Scavenger 制作作弊模组。左边挑物品，右边排补给箱和商店货架，然后下载一个能直接放进游戏的模组。',
+    '为 NEO Scavenger 制作作弊模组。左边挑物品，右边排四张掉落表并调参数，然后下载一个能直接放进游戏的模组。',
   'launch.cardTitle': '第一步 — 选择游戏目录',
   'launch.cardDesc': '选中 NEO Scavenger 的安装目录，也就是里面能看到 data 和 img 两个文件夹的那一层。',
   'launch.pick': '选择游戏目录',
@@ -108,8 +155,18 @@ const zh: Record<MessageKey, string> = {
 
   'header.stats': '{items} 件原版物品 · {mod} 件模组物品 · {images} 张图片',
   'header.changeFolder': '换目录',
+  'header.settings': '参数修改（技能点数等）',
+  'header.about': '关于',
   'header.download': '下载 Mod',
   'header.invalid': '{count} 项数量写反了',
+
+  'reset.title': '重置',
+  'reset.current': '当前状态',
+  'reset.currentHint': '回到刚打开目录时载入的样子。',
+  'reset.vanilla': '原版',
+  'reset.vanillaHint': '游戏自己的四张表和 15 点技能。',
+  'reset.preset': '预设',
+  'reset.presetHint': '作者调好的搭配：49 点技能，开局有对讲机和补给箱，便利店 43 项货。',
 
   'items.search': '搜索物品，点一下加到右边',
   'items.countAll': '共 {count} 件，其中 {mod} 件来自模组',
@@ -117,38 +174,76 @@ const zh: Record<MessageKey, string> = {
   'items.empty': '没有匹配的物品。',
   'items.mod': '模组',
   'items.noImage': '无图',
+  'items.table': '组合',
+  'items.tableCount': '共 {count} 种',
+  'items.tableEmpty': '这组里翻不到具体物品。',
+  'items.prev': '上一页',
+  'items.next': '下一页',
 
   'editor.supply': '补给箱',
-  'editor.store': 'C-Store 货架',
+  'editor.spawn': '出生点',
+  'editor.junk': '旧货店',
+  'editor.store': '便利店',
   'editor.supplyHint': '打开补给箱时掉出来的东西',
-  'editor.storeHint': '进商店时货架上摆的东西',
+  'editor.spawnHint': '开局在低温舱里能搜到的东西，对讲机固定在里面',
+  'editor.junkHint': '新开局时旧货店货架上的存货',
+  'editor.storeHint': '进便利店时货架上摆的东西',
   'editor.reset': '还原',
+  'editor.count': '{count} 项',
   'editor.empty': '点左边的物品加进来',
   'editor.min': '最少数量',
   'editor.max': '最多数量',
   'editor.remove': '删除这一项',
 
+  'settings.title': '参数修改',
+  'settings.intro': '这些值会写进模组包，读档或新开局时生效。',
+  'settings.loaded': '已从你选的目录里的 mod/cheat 读回当前配置。',
+  'settings.fallback': '没检测到已安装的模组，默认值取自原版游戏。',
+  'settings.skillPoints': '技能点数',
+  'settings.skillPointsHint': '原版默认 {original} 点。',
+  'settings.boxTitle': '补给箱容量',
+  'settings.boxWidth': '宽',
+  'settings.boxHeight': '高',
+  'settings.boxUnit': '格',
+  'settings.boxHint': '默认 4×4，只放得下子弹。放宽之后枪械、护甲、工具都能塞进去。',
+  'settings.close': '关闭',
+
+  'about.title': '关于',
+  'about.body':
+    '一个在浏览器里跑的 NEO Scavenger 作弊模组编辑器。选游戏目录、排四张掉落表、调参数，然后下载一个能直接装进游戏的包。全部在本地完成，不上传任何文件。',
+
   'export.title': 'Mod 包已开始下载',
   'export.body':
-    '这是完整的模组，包含补给箱物品、图标和你刚编辑的两张补给表。按下面四步放进游戏即可。',
+    '这是完整的模组，包含新物品、图标、参数和你刚排好的四张掉落表。按下面四步放进游戏即可。',
   'export.step1Title': '关掉游戏',
   'export.step1Body': '游戏运行时改文件可能被覆盖，也可能读不到。',
   'export.step2Title': '解压压缩包',
   'export.step2Body':
-    '里面是 getmods.php 和 Mods 文件夹。浏览器可能给文件名加 (1) 之类后缀，注意别装错。',
+    '里面是 getmods.php 和 mod 文件夹。浏览器可能给文件名加 (1) 之类后缀，注意别装错。',
   'export.step3Title': '放进游戏目录',
   'export.step3Body':
-    '把 getmods.php 和 Mods 放到游戏根目录，也就是 data、img 的旁边。同名直接覆盖。',
+    '把 getmods.php 和 mod 文件夹放到游戏根目录，也就是 data、img 的旁边。同名直接覆盖。',
   'export.step4Title': '重进游戏',
   'export.step4Body':
-    '新开局或读档后生效：打开补给箱、进 C-Store，里面就是你在右边排的东西。',
-  'export.noteReplaceTitle': '会替换已有的 Mods/Cheating。',
-  'export.noteReplaceBody': '如果之前装过这个模组，直接覆盖即可，不用先删。',
+    '新开局或读档后生效：打开补给箱、搜低温舱、逛旧货店和便利店，里面就是你在右边排的东西。',
+  'export.noteReplaceTitle': '会替换已有的 mod/cheat。',
+  'export.noteReplaceBody':
+    '装过旧版直接覆盖即可。如果还留着旧版的 Mods/Cheating 文件夹，删掉它——这个版本已经不用了。',
   'export.noteUninstallTitle': '想卸载：',
-  'export.noteUninstallBody': '删掉 Mods/Cheating 文件夹和 getmods.php，游戏就回到原版。',
+  'export.noteUninstallBody': '删掉 mod/cheat 文件夹和 getmods.php，游戏就回到原版。',
   'export.badge': '不含任何游戏原版资源',
   'export.close': '关闭',
   'export.gotIt': '知道了',
+
+  'miss.missingItem': '命名空间「{namespace}」里没有 {key}',
+  'miss.missingTable': '掉落表里没有 id={id} 的表',
+  'miss.unknownTarget': '无法识别的写法：{text}',
+  'issue.unknownTarget': '无法识别的 ID「{text}」',
+  'issue.emptyNamespace': '命名空间为空，冒号前面要写 mod 名',
+  'issue.format': '格式应为 IDx耐久x数量',
+  'issue.durability': '耐久要写成数字，例如 1.0',
+  'issue.amount': '数量要写成 最少-最多，例如 1-10',
+  'issue.inverted': '数量写反了：最少 {min} 大于最多 {max}',
 
   'error.emptySelection': '没有选到任何文件，请选择 NEO Scavenger 的游戏目录。',
   'error.missingFiles':

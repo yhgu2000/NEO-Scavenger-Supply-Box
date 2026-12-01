@@ -1,0 +1,8 @@
+# 整个仓库统一 LF。
+#
+# mod 文件（src/mod/files/**）会被原样打进 zip，游戏读的是字节本身。
+# 原版 data/*.xml 本身就有混合行尾（maps.xml 里有 200 多行裸 LF）也能正常运行；
+# getmods.php / getimages.php 是 nRows + &key=value 的格式，按 & 分段，
+# 换行只是排版（0/getimages.php 连结尾换行都没有也能加载）。
+# 所以 LF 安全，也避免在非 Windows 机器上克隆后导出的包换行符变样。
+* text=auto eol=lf

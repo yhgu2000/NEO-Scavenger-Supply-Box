@@ -1,7 +1,7 @@
 nRows=3
-&strModName0=Mods
-&strModURL0=Mods
-&strModName1=Cheating
-&strModURL1=Mods/Cheating
+&strModName0=mod
+&strModURL0=mod
+&strModName1=cheat
+&strModURL1=mod/cheat
 &strModName2=0
-&strModURL2=Mods/Cheating/0
+&strModURL2=mod/cheat/0

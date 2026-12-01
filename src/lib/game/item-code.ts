@@ -24,6 +24,15 @@ export type TreasureTarget =
   | { readonly kind: 'table'; readonly id: string }
   | { readonly kind: 'unknown'; readonly text: string }
 
+/** 语法问题的代码，具体文案交给 UI 层翻译（数据层不存文案） */
+export type RefIssue =
+  | { readonly code: 'unknownTarget'; readonly text: string }
+  | { readonly code: 'emptyNamespace' }
+  | { readonly code: 'format' }
+  | { readonly code: 'durability' }
+  | { readonly code: 'amount' }
+  | { readonly code: 'inverted'; readonly min: number; readonly max: number }
+
 export interface TreasureRef {
   /** 原始/规范化后的完整文本，导出时原样使用 */
   readonly raw: string
@@ -31,11 +40,10 @@ export interface TreasureRef {
   readonly namespace: string | null
   readonly target: TreasureTarget
   readonly durability: string | null
-  readonly amountText: string | null
   readonly min: number | null
   readonly max: number | null
   /** null 表示语法合格；引用是否存在由上层另行校验 */
-  readonly issue: string | null
+  readonly issue: RefIssue | null
 }
 
 export type TreasureToken =
@@ -75,11 +83,10 @@ export function parseTreasureRef(raw: string): TreasureRef {
   const amountMatch = amountPart ? AMOUNT.exec(amountPart) : null
   const min = amountMatch?.[1] ? Number(amountMatch[1]) : null
   const max = amountMatch?.[2] ? Number(amountMatch[2]) : null
-  const amountText = amountMatch ? amountPart ?? null : null
 
   const issue = checkRef({ target, namespace, durability, amountPart, min, max, parts })
 
-  return { raw: text, namespace, target, durability, amountText, min, max, issue }
+  return { raw: text, namespace, target, durability, min, max, issue }
 }
 
 interface CheckInput {
@@ -92,19 +99,19 @@ interface CheckInput {
   readonly parts: readonly string[]
 }
 
-function checkRef(input: CheckInput): string | null {
+function checkRef(input: CheckInput): RefIssue | null {
   const { target, namespace, durability, amountPart, min, max, parts } = input
 
-  if (target.kind === 'unknown') return `无法识别的 ID「${target.text}」`
-  if (namespace === '') return '命名空间为空，冒号前面要写 mod 名'
+  if (target.kind === 'unknown') return { code: 'unknownTarget', text: target.text }
+  if (namespace === '') return { code: 'emptyNamespace' }
 
   if (parts.length === 1) return null
-  if (parts.length !== 3) return '格式应为 IDx耐久x数量'
+  if (parts.length !== 3) return { code: 'format' }
 
-  if (durability === null) return '耐久要写成数字，例如 1.0'
-  if (amountPart === undefined) return '缺少数量'
-  if (min === null || max === null) return '数量要写成 最少-最多，例如 1-10'
-  if (min > max) return `数量写反了：最少 ${min} 大于最多 ${max}`
+  if (durability === null) return { code: 'durability' }
+  if (amountPart === undefined) return { code: 'amount' }
+  if (min === null || max === null) return { code: 'amount' }
+  if (min > max) return { code: 'inverted', min, max }
 
   return null
 }
@@ -169,17 +176,6 @@ export function withAmount(
         : ref.raw
   const durability = ref.durability ?? '1.0'
   return parseTreasureRef(`${prefix}${idText}x${durability}x${min}-${max}`)
-}
-
-export function describeTarget(target: TreasureTarget): string {
-  switch (target.kind) {
-    case 'item':
-      return `${target.groupId}.${target.subgroupId}`
-    case 'table':
-      return `表 #${target.id}`
-    default:
-      return target.text
-  }
 }
 
 /** 追加一条引用，必要时补一个逗号分隔符 */

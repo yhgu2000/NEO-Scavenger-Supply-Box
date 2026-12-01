@@ -1,17 +1,31 @@
 /**
  * 导出完整 mod 包。
  *
- * 内置文件原样写进 zip，只把两张可编辑表的 aTreasures 换成当前内容，
- * 所以 mod 的其余部分（新物品、充能配置、图片清单）不受编辑影响。
+ * 内置文件原样写进 zip，只改这几处：
+ *   - 四处掉落表的 aTreasures；
+ *   - itemtypes 里补给箱的 aCapacities；
+ *   - gamevars 里的 nSkillPoints。
+ * 其余部分（新物品定义、充能配置、图片清单）一律不动。
  */
 
 import { strToU8, zipSync } from 'fflate'
 import { serializeTreasureList, type TreasureToken } from '@/lib/game/item-code'
-import { MOD_IMAGES, MOD_TEXT_FILES } from './content'
-import { replaceTreasureValue } from './rewrite'
-import { MOD_SLOTS, type SlotId } from './slots'
+import {
+  MOD_IMAGES,
+  MOD_MANIFEST,
+  MOD_TEXT_FILES,
+  SUPPLY_BOX_ITEM_ID,
+} from './content'
+import { replaceGameVar, replaceItemCapacity, replaceTreasureValue } from './rewrite'
+import { capacityText, type ModSettings } from './settings'
+import { SLOT_DEFINITIONS, type SlotId } from './slots'
 
 export type SlotContent = Record<SlotId, readonly TreasureToken[]>
+
+export interface ModExportInput {
+  readonly content: SlotContent
+  readonly settings: ModSettings
+}
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
@@ -23,15 +37,30 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return bytes
 }
 
-export function buildModZip(content: SlotContent): Uint8Array {
+function applyEdits(text: string, path: string, input: ModExportInput): string {
+  let next = text
+
+  for (const slot of SLOT_DEFINITIONS) {
+    if (slot.sourcePath !== path) continue
+    next = replaceTreasureValue(next, slot.tableId, serializeTreasureList(input.content[slot.id]))
+  }
+
+  if (path === MOD_MANIFEST.itemTypes) {
+    next = replaceItemCapacity(next, SUPPLY_BOX_ITEM_ID, capacityText(input.settings))
+  }
+
+  if (path === MOD_MANIFEST.overlayGameVars) {
+    next = replaceGameVar(next, 'nSkillPoints', String(input.settings.skillPoints))
+  }
+
+  return next
+}
+
+export function buildModZip(input: ModExportInput): Uint8Array {
   const files: Record<string, Uint8Array> = {}
 
   for (const file of MOD_TEXT_FILES) {
-    const slot = MOD_SLOTS.find((entry) => entry.sourcePath === file.path)
-    const text = slot
-      ? replaceTreasureValue(file.text, slot.tableId, serializeTreasureList(content[slot.id]))
-      : file.text
-    files[file.path] = strToU8(text)
+    files[file.path] = strToU8(applyEdits(file.text, file.path, input))
   }
 
   for (const image of MOD_IMAGES) {
@@ -41,4 +70,4 @@ export function buildModZip(content: SlotContent): Uint8Array {
   return zipSync(files)
 }
 
-export const MOD_ARCHIVE_NAME = 'CheatingMOD.zip'
+export const MOD_ARCHIVE_NAME = 'NEOScavengerCheatMod.zip'

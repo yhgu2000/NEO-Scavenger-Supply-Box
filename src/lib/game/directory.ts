@@ -60,7 +60,8 @@ export function createGameDirectory(files: FileList): GameDirectory {
   }
 
   return {
-    name: rootName || '所选目录',
+    /** 选中的根目录名；选的文件没有目录前缀时是空串，由 UI 自己兜底 */
+    name: rootName,
     fileCount: files.length,
     imageCount,
     has: (path) => lookup(path) !== undefined,

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+- AUTHOR: Gu Yuhao
+-->
+
+<pma_xml_export version="1.0">
+    <database name="neogame">
+        <table name="gamevars">
+            <column name="strName">nSkillPoints</column>
+            <column name="strType">int</column>
+            <column name="strValue">49</column>
+        </table>
+    </database>
+</pma_xml_export>
