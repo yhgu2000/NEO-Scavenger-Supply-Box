@@ -1,7 +1,9 @@
 /**
  * 这个 mod 一共改四处掉落表，顺序就是界面上页签的顺序：
  *   1. 补给箱 —— airdrop supply（模组自己的表 `1`），固定用那一套子弹；
- *   2. 出生点 —— 低温舱的初始搜刮表 `575`，原版只有一件东西，我们额外塞对讲机；
+ *   2. 出生点 —— 低温舱房间里刷的 `164`（cryo idle loot），原版只有一撮地形资源和
+ *      几件小零件，我们额外塞对讲机。**不能用 575**：那是"初始搜刮点"表，
+ *      里面是 `103.11 scavenge location` 这种地图标记，覆盖它会把搜刮点本身弄坏；
  *   3. Junk store —— 开局货架 `23`；
  *   4. C-Store —— 商店货架 `504`。
  *
@@ -55,7 +57,7 @@ export const SLOT_DEFINITIONS: readonly SlotDefinition[] = [
   {
     id: 'spawn',
     sourcePath: MOD_MANIFEST.overlayTreasureTable,
-    tableId: '575',
+    tableId: '164',
     namespace: '0',
     fallback: 'vanilla',
     // 没有对讲机就呼叫不到补给箱，整条作弊链会断掉

@@ -14,20 +14,20 @@
             <column name="bIdentify">1</column>
         </table>
         <table name="treasuretable">
+            <column name="id">164</column>
+            <column name="strName">cryo idle loot</column>
+            <column name="aTreasures"></column>
+            <column name="bNested">0</column>
+            <column name="bSuppress">0</column>
+            <column name="bIdentify">0</column>
+        </table>
+        <table name="treasuretable">
             <column name="id">504</column>
             <column name="strName">C-Store Stock</column>
             <column name="aTreasures"></column>
             <column name="bNested">0</column>
             <column name="bSuppress">0</column>
             <column name="bIdentify">1</column>
-        </table>
-        <table name="treasuretable">
-            <column name="id">575</column>
-            <column name="strName">cryo initial scavenge locations</column>
-            <column name="aTreasures"></column>
-            <column name="bNested">0</column>
-            <column name="bSuppress">0</column>
-            <column name="bIdentify">0</column>
         </table>
     </database>
 </pma_xml_export>

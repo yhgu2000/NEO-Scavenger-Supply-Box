@@ -69,7 +69,7 @@ NEOScavengerCheatMod.zip
 | 页签 | 表 id | 原版名字 | 命名空间 |
 | --- | --- | --- | --- |
 | 补给箱 | `1` | 模组自己的 airdrop supply | `cheat` |
-| 出生点 | `575` | cryo initial scavenge locations | `0` |
+| 出生点 | `164` | cryo idle loot | `0` |
 | Junk store | `23` | Junk store starting inventory | `0` |
 | C-Store | `504` | C-Store Stock | `0` |
 
