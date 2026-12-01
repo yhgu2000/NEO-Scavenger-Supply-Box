@@ -17,10 +17,19 @@ interface HoverState {
   readonly top: number
 }
 
+interface ImageSize {
+  readonly w: number
+  readonly h: number
+}
+
 const HOVER_WIDTH = 264
-const HOVER_HEIGHT = 208
+const HOVER_HEIGHT = 300
 const HOVER_GAP = 10
 const VIEWPORT_MARGIN = 8
+
+/** 悬停大图：按原图比例放大，最长边不超过这个像素数 */
+const HOVER_IMAGE_MAX = 168
+const HOVER_IMAGE_SCALE = 3
 
 function matches(item: ItemType, keyword: string): boolean {
   return (
@@ -30,9 +39,30 @@ function matches(item: ItemType, keyword: string): boolean {
   )
 }
 
+/**
+ * 游戏图标尺寸不统一（40×40 的也有、更大的也有），
+ * 所以不塞进固定方块，而是按原始像素等比放大，只夹一个上限。
+ * 放大时用 pixelated 保持像素边缘锐利，缩小则交给浏览器平滑处理。
+ */
+function hoverImageStyle(size: ImageSize | null) {
+  if (!size || size.w <= 0 || size.h <= 0) {
+    return { width: 96, height: 96, imageRendering: 'pixelated' as const }
+  }
+
+  const longest = Math.max(size.w, size.h)
+  const scale = Math.max(0.4, Math.min(HOVER_IMAGE_SCALE, HOVER_IMAGE_MAX / longest))
+
+  return {
+    width: Math.round(size.w * scale),
+    height: Math.round(size.h * scale),
+    imageRendering: scale >= 1 ? ('pixelated' as const) : ('auto' as const),
+  }
+}
+
 export function ItemGrid({ items, directory, onPick }: ItemGridProps) {
   const [query, setQuery] = useState('')
   const [hover, setHover] = useState<HoverState | null>(null)
+  const [hoverImageSize, setHoverImageSize] = useState<ImageSize | null>(null)
   const { t } = useI18n()
 
   const keyword = query.trim().toLowerCase()
@@ -64,6 +94,7 @@ export function ItemGrid({ items, directory, onPick }: ItemGridProps) {
       Math.min(centered, viewportHeight - HOVER_HEIGHT - VIEWPORT_MARGIN),
     )
 
+    setHoverImageSize(null)
     setHover({ item, left, top })
   }
 
@@ -71,13 +102,15 @@ export function ItemGrid({ items, directory, onPick }: ItemGridProps) {
 
   return (
     <section className="relative flex min-h-0 min-w-0 flex-[3] flex-col md:flex-1 md:border-r md:border-border/60">
-      {/* 窄屏：贴在顶部；宽屏：悬浮在底部，不占内容流 */}
-      <div className="shrink-0 border-b border-border/60 p-2.5 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0 md:border-0 md:p-3">
-        <div className="pointer-events-auto mx-auto w-full max-w-md rounded-xl border border-border/60 bg-background/90 p-2 shadow-sm backdrop-blur">
+      {/* 窄屏贴在顶部；宽屏悬浮在底部。z-20 是必需的：网格里的卡片都是 relative，
+          不提升层级就会被图标盖住。背景用实色，避免底下的图标透上来。 */}
+      <div className="shrink-0 border-b border-border/60 p-2.5 md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0 md:z-20 md:border-0 md:p-3">
+        <div className="pointer-events-auto mx-auto w-full max-w-md rounded-xl border border-border bg-card p-2 shadow-lg">
           <Input
             value={query}
             placeholder={t('items.search')}
             aria-label={t('items.search')}
+            className="bg-background/60"
             onChange={(event) => setQuery(event.target.value)}
           />
           <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
@@ -149,35 +182,36 @@ export function ItemGrid({ items, directory, onPick }: ItemGridProps) {
           className="pointer-events-none fixed z-50 w-64 rounded-xl border border-border bg-card p-3 shadow-xl"
           style={{ left: hover.left, top: hover.top }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex min-h-24 flex-col items-center justify-center gap-2">
             {hoverImage ? (
               <img
                 src={hoverImage}
                 alt=""
-                className="size-14 shrink-0 object-contain"
-                style={{ imageRendering: 'pixelated' }}
+                style={hoverImageStyle(hoverImageSize)}
+                onLoad={(event) => {
+                  const image = event.currentTarget
+                  setHoverImageSize({ w: image.naturalWidth, h: image.naturalHeight })
+                }}
               />
             ) : (
-              <div className="size-14 shrink-0 rounded bg-muted/60" />
+              <div className="flex size-24 items-center justify-center rounded bg-muted/60 text-[11px] text-muted-foreground">
+                {t('items.noImage')}
+              </div>
             )}
-            <div className="min-w-0 flex-1">
+
+            <div className="w-full text-center">
               <p className="truncate text-sm font-medium text-foreground">{hover.item.name}</p>
               <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                 {hover.item.qualifiedKey}
               </p>
-              {hover.item.fromMod ? (
-                <Badge variant="secondary" className="mt-1 px-1 text-[10px]">
-                  {t('items.mod')}
-                </Badge>
-              ) : null}
             </div>
           </div>
 
-          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-2 line-clamp-3 text-center text-xs leading-relaxed text-muted-foreground">
             {hover.item.desc || '—'}
           </p>
 
-          <p className="mt-2 rounded bg-muted/60 px-2 py-1 font-mono text-[11px] text-foreground">
+          <p className="mt-2 rounded bg-muted/60 px-2 py-1 text-center font-mono text-[11px] text-foreground">
             {hover.item.key}x1.0x1-1
           </p>
         </div>
