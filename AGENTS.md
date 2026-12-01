@@ -38,7 +38,7 @@
 
 - `src/app/` 只管"渲染谁"，不写业务逻辑；编辑状态收在 `src/components/workspace` 的 reducer 里。
 - 跨层传递的**数据**必须是可序列化结构（对象、数组、原始值）。事件回调和 `dispatch` 允许逐层传，但别把状态藏在回调闭包里。
-- 渲染大量条目的列表保持无状态（物品 537 项、掉落表 764 项），状态放在外层。
+- 渲染大量条目的列表保持无状态（物品 539 项），状态放在外层。
 
 ## 分层
 
@@ -47,10 +47,11 @@
 | `src/main.tsx` | 唯一挂载点，等价 `<App client:only="react" />` |
 | `src/app/` | 页面组装：选目录 → 渲染工作区 |
 | `src/lib/game/` | 游戏数据层，纯逻辑、无 UI、不 import 组件 |
+| `src/mod/` | 模组本身：内置文件、可编辑表、XML 改写、打包 |
 | `src/components/launch/` | 启动页 |
+| `src/components/items/` | 左侧物品网格 |
+| `src/components/mod/` | 右侧模组编辑器 |
 | `src/components/workspace/` | 顶栏、reducer、导出说明 |
-| `src/components/items/` | 物品浏览器 |
-| `src/components/tables/` | 掉落表列表与编辑器 |
 | `src/components/ui/` | shadcn 组件 |
 
 ## 游戏数据格式（改解析代码前先看）
@@ -63,7 +64,24 @@
 - **分隔符有两种**：`,` 是并列，`|` 是组内随机取一。必须原样保留，别按逗号拆完再拼回去。
 - **文件编码**：UTF-8 无 BOM、CRLF、纯 ASCII。读写不要引入编码变化。
 - **图片**：`vImageList` 是逗号分隔的多张图，常带 `...Stored.png` 收纳态；带 `0:` 前缀的去游戏根 `img/` 取，不带前缀的属于模组自己的 `img/`。
-- 本工具只读原版 `data/`，产物只写 `Mods/Cheating/0/data/treasuretable.xml` 这一层覆盖，不碰 `itemtypes.xml`、`img/`、`getimages.php`。
+- **同一条引用在不同文件里指向不同的东西**：`10.1` 写在原版表里指原版物品，写在 `Cheating` 的表里指模组物品。解析时必须带上"它写在哪个命名空间"，这是 `resolveRef` 的第三个参数。
+
+## 版权边界
+
+- **游戏原版资源一律不进仓库**：`data/*.xml`、`img/*.png` 只能在运行时从用户选的游戏目录读，不缓存到 IndexedDB、不打包进产物。
+- **`src/mod/files/` 下的内容是作者自己的作品**（含手绘图标），可以进仓库、可以打包进产物。
+- 新增文件时先想清楚属于哪一边；不确定就问。
+
+## 产物形态
+
+导出的是**完整 mod 包**，不是片段：
+
+```
+getmods.php
+Mods/Cheating/{data,0/data,img}/*
+```
+
+其中只有两张表的 `aTreasures` 会被替换（补给箱 `Cheating:1`、C-Store `504`），其余文件用 `replaceTreasureValue` 之外的路径原样写进 zip。**不要顺手去"生成" itemtypes 或图片**——那些属于模组内容，靠工具生成只会引入字段失配风险。
 
 ## 已定的技术选择
 

@@ -1,3 +1,4 @@
+import { MOD_IMAGE_BY_NAME, modItemTypesXml } from '@/mod/content'
 import { buildCatalog, type GameCatalog } from './catalog'
 import {
   ITEM_TYPES_PATH,
@@ -14,6 +15,9 @@ export interface LoadedGame {
   readonly stats: GameStats
 }
 
+/**
+ * 装配层：把用户选的游戏目录 + 内置的模组物品合成一份 catalog。
+ */
 export async function loadGame(files: FileList): Promise<LoadedGame> {
   const directory = createGameDirectory(files)
 
@@ -29,7 +33,12 @@ export async function loadGame(files: FileList): Promise<LoadedGame> {
       directory.readText(TREASURE_TABLE_PATH),
     ])
 
-    const catalog = buildCatalog(itemText, treasureText)
+    const catalog = buildCatalog({
+      itemTypesXml: itemText,
+      treasureTableXml: treasureText,
+      modItemTypesXml: modItemTypesXml(),
+      resolveModImage: (name) => MOD_IMAGE_BY_NAME.get(name) ?? null,
+    })
 
     return {
       directory,

@@ -1,50 +1,40 @@
 import { useReducer, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ItemGrid } from '@/components/items/item-grid'
+import { ModEditor } from '@/components/mod/mod-editor'
 import { ExportDialog } from '@/components/workspace/export-dialog'
-import { ItemBrowser } from '@/components/items/item-browser'
-import { TableWorkbench } from '@/components/tables/table-workbench'
+import type { ItemType } from '@/lib/game/catalog'
 import type { LoadedGame } from '@/lib/game/load-game'
-import type { TreasureToken } from '@/lib/game/item-code'
-import { buildModZip, type OverrideTable } from '@/lib/game/mod-export'
+import { appendRef, createItemRef, type TreasureToken } from '@/lib/game/item-code'
 import { downloadBytes } from '@/lib/download'
-
-type WorkspaceView = 'items' | 'tables'
+import { MOD_ARCHIVE_NAME, buildModZip } from '@/mod/export'
+import { MOD_SLOTS, initialTokens, type SlotId } from '@/mod/slots'
 
 interface WorkspaceState {
-  readonly view: WorkspaceView
-  readonly editingTableId: string | null
-  readonly overrides: ReadonlyMap<string, readonly TreasureToken[]>
+  readonly slot: SlotId
+  readonly content: Record<SlotId, readonly TreasureToken[]>
 }
 
 type WorkspaceAction =
-  | { readonly type: 'view/changed'; readonly view: WorkspaceView }
-  | { readonly type: 'table/selected'; readonly id: string }
-  | { readonly type: 'table/tokens'; readonly id: string; readonly tokens: readonly TreasureToken[] }
-  | { readonly type: 'table/reset'; readonly id: string }
+  | { readonly type: 'slot/selected'; readonly slot: SlotId }
+  | {
+      readonly type: 'tokens/changed'
+      readonly slot: SlotId
+      readonly tokens: readonly TreasureToken[]
+    }
 
 const INITIAL_STATE: WorkspaceState = {
-  view: 'items',
-  editingTableId: null,
-  overrides: new Map(),
+  slot: 'supply',
+  content: initialTokens(),
 }
 
 function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
   switch (action.type) {
-    case 'view/changed':
-      return { ...state, view: action.view }
-    case 'table/selected':
-      return { ...state, editingTableId: action.id }
-    case 'table/tokens': {
-      const overrides = new Map(state.overrides)
-      overrides.set(action.id, action.tokens)
-      return { ...state, overrides }
-    }
-    case 'table/reset': {
-      const overrides = new Map(state.overrides)
-      overrides.delete(action.id)
-      return { ...state, overrides }
-    }
+    case 'slot/selected':
+      return { ...state, slot: action.slot }
+    case 'tokens/changed':
+      return { ...state, content: { ...state.content, [action.slot]: action.tokens } }
     default:
       return state
   }
@@ -61,22 +51,33 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
 
   const { catalog, directory, stats } = game
 
-  const overrides: OverrideTable[] = []
-  for (const [id, tokens] of state.overrides) {
-    const table = catalog.tableById.get(id)
-    if (table) overrides.push({ table, tokens })
-  }
-  overrides.sort((a, b) => Number(a.table.id) - Number(b.table.id))
+  const issueCount = [...state.content.supply, ...state.content.store].filter(
+    (token) => token.kind === 'ref' && token.ref.issue !== null,
+  ).length
 
-  const issueCount = overrides.reduce(
-    (sum, item) =>
-      sum + item.tokens.filter((token) => token.kind === 'ref' && token.ref.issue !== null).length,
-    0,
-  )
+  function handlePick(item: ItemType) {
+    const slot = MOD_SLOTS.find((entry) => entry.id === state.slot)
+    if (!slot) return
+
+    const ref = createItemRef({
+      // 引用同一命名空间时不写前缀，跨命名空间才写
+      namespace: item.namespace === slot.namespace ? null : item.namespace,
+      groupId: item.groupId,
+      subgroupId: item.subgroupId,
+      min: 1,
+      max: 1,
+    })
+
+    dispatch({
+      type: 'tokens/changed',
+      slot: state.slot,
+      tokens: appendRef(state.content[state.slot], ref),
+    })
+  }
 
   function handleExport() {
-    if (overrides.length === 0 || issueCount > 0) return
-    downloadBytes('neo-cheating-mod.zip', buildModZip(overrides), 'application/zip')
+    if (issueCount > 0) return
+    downloadBytes(MOD_ARCHIVE_NAME, buildModZip(state.content), 'application/zip')
     setExportOpen(true)
   }
 
@@ -89,70 +90,36 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
             <Badge variant="outline">{directory.name}</Badge>
           </div>
           <span className="truncate text-xs text-muted-foreground">
-            {stats.items} 件物品 · {stats.tables} 张掉落表 · {stats.images} 张图片
+            {stats.items} 件原版物品 · {catalog.modItems.length} 件模组物品 · {stats.images} 张图片
           </span>
         </div>
 
-        <nav className="ml-2 flex items-center gap-1">
-          <Button
-            size="sm"
-            variant={state.view === 'items' ? 'secondary' : 'ghost'}
-            onClick={() => dispatch({ type: 'view/changed', view: 'items' })}
-          >
-            物品
-          </Button>
-          <Button
-            size="sm"
-            variant={state.view === 'tables' ? 'secondary' : 'ghost'}
-            onClick={() => dispatch({ type: 'view/changed', view: 'tables' })}
-          >
-            掉落表
-            {overrides.length > 0 ? (
-              <Badge variant="secondary" className="ml-1">
-                {overrides.length}
-              </Badge>
-            ) : null}
-          </Button>
-        </nav>
-
         <div className="ml-auto flex items-center gap-2">
           {issueCount > 0 ? (
-            <span className="text-xs text-destructive">{issueCount} 项格式有误</span>
+            <span className="text-xs text-destructive">{issueCount} 项数量写反了</span>
           ) : null}
           <Button size="sm" variant="ghost" onClick={onReset}>
             换目录
           </Button>
-          <Button
-            size="sm"
-            disabled={overrides.length === 0 || issueCount > 0}
-            onClick={handleExport}
-          >
-            导出 mod
+          <Button size="sm" disabled={issueCount > 0} onClick={handleExport}>
+            下载 Mod
           </Button>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {state.view === 'items' ? (
-          <ItemBrowser catalog={catalog} directory={directory} />
-        ) : (
-          <TableWorkbench
-            catalog={catalog}
-            editingTableId={state.editingTableId}
-            overrides={state.overrides}
-            dispatch={dispatch}
-          />
-        )}
+        <ItemGrid items={catalog.allItems} directory={directory} onPick={handlePick} />
+        <ModEditor
+          catalog={catalog}
+          directory={directory}
+          activeSlot={state.slot}
+          content={state.content}
+          onSelectSlot={(slot) => dispatch({ type: 'slot/selected', slot })}
+          onTokensChange={(slot, tokens) => dispatch({ type: 'tokens/changed', slot, tokens })}
+        />
       </div>
 
-      {exportOpen ? (
-        <ExportDialog
-          tableCount={overrides.length}
-          onClose={() => setExportOpen(false)}
-        />
-      ) : null}
+      {exportOpen ? <ExportDialog onClose={() => setExportOpen(false)} /> : null}
     </div>
   )
 }
-
-export type { WorkspaceAction, WorkspaceState }

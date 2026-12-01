@@ -1,34 +1,38 @@
 /**
- * 领域模型：把两份 data 文件解析成"物品库 + 掉落表库"，并提供引用解析。
+ * 领域模型：物品库（原版 + 模组）与掉落表库，以及引用解析。
  *
  * 命名空间规则（游戏本身的行为）：
- *   - 原版文件里的值不带前缀；
- *   - mod 文件里 `0:` 表示原版，省略前缀表示 mod 自己。
- * 本工具只载入原版 data/，所以 `0:` 与无前缀一视同仁，其它命名空间视为未载入。
+ *   - 原版文件里的值不带前缀，等价于 `0:`；
+ *   - 模组文件里 `0:` 表示原版，省略前缀表示模组自己。
+ *
+ * 所以解析一条引用时必须知道"它写在哪个文件里"——同一个 `10.1`，
+ * 写在原版覆盖层里指原版物品，写在模组自己的表里指模组物品。
  */
 
 import type { TreasureRef } from './item-code'
-import { parseTreasureList } from './item-code'
 import { parsePmaXml } from './pma-xml'
 
 export interface ItemType {
   readonly id: string
+  /** '0' 表示原版，其余是模组名 */
+  readonly namespace: string
   /** 组.子组，即作弊码里的那一段 */
   readonly key: string
+  /** 带命名空间的完整键，如 `0:10.1`、`Cheating:1.2` */
+  readonly qualifiedKey: string
   readonly groupId: string
   readonly subgroupId: string
   readonly name: string
   readonly desc: string
-  readonly images: readonly string[]
-}
-
-export interface ItemGroup {
-  readonly id: string
-  readonly items: readonly ItemType[]
+  /** 图片文件名；模组自带图已内联成 data URL，原版图要从游戏目录取 */
+  readonly imageName: string | null
+  readonly imageUrl: string | null
+  readonly fromMod: boolean
 }
 
 export interface TreasureTable {
   readonly id: string
+  readonly namespace: string
   readonly name: string
   readonly rawValue: string
   readonly nested: boolean
@@ -38,23 +42,37 @@ export interface TreasureTable {
 
 export interface GameCatalog {
   readonly items: readonly ItemType[]
-  readonly itemByKey: ReadonlyMap<string, ItemType>
-  readonly groups: readonly ItemGroup[]
+  readonly modItems: readonly ItemType[]
+  /** 模组物品排在前面 */
+  readonly allItems: readonly ItemType[]
+  readonly itemByQualifiedKey: ReadonlyMap<string, ItemType>
   readonly tables: readonly TreasureTable[]
   readonly tableById: ReadonlyMap<string, TreasureTable>
 }
 
-function stripNamespace(value: string): string {
-  const colon = value.indexOf(':')
-  return colon > 0 ? value.slice(colon + 1).trim() : value.trim()
+interface ImageRef {
+  readonly name: string
+  readonly namespace: string | null
 }
 
-export function buildItemCatalog(text: string): {
-  items: readonly ItemType[]
-  itemByKey: ReadonlyMap<string, ItemType>
-  groups: readonly ItemGroup[]
-} {
-  const rows = parsePmaXml(text, 'itemtypes.xml')
+function parseImageRef(raw: string): ImageRef {
+  const value = raw.trim()
+  const colon = value.indexOf(':')
+  if (colon > 0) {
+    return { name: value.slice(colon + 1).trim(), namespace: value.slice(0, colon).trim() }
+  }
+  return { name: value, namespace: null }
+}
+
+interface ItemCatalogOptions {
+  readonly namespace?: string
+  /** 模组自带图按文件名取 data URL */
+  readonly resolveOwnImage?: (name: string) => string | null
+}
+
+function buildItems(text: string, options: ItemCatalogOptions): readonly ItemType[] {
+  const namespace = options.namespace ?? '0'
+  const rows = parsePmaXml(text, `itemtypes.xml（${namespace}）`)
   const items: ItemType[] = []
 
   for (const row of rows) {
@@ -63,48 +81,40 @@ export function buildItemCatalog(text: string): {
     const subgroupId = row.values.nSubgroupID?.trim()
     if (!groupId || !subgroupId) continue
 
-    const images = (row.values.vImageList ?? '')
+    const first = (row.values.vImageList ?? '')
       .split(',')
-      .map((entry) => stripNamespace(entry))
-      .filter((entry) => entry !== '')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== '')[0]
+    const image = first ? parseImageRef(first) : null
+    const imageNamespace = image ? (image.namespace ?? namespace) : null
+    const ownedByMod = imageNamespace !== null && imageNamespace !== '0'
 
     items.push({
       id: row.values.id?.trim() ?? '',
+      namespace,
       key: `${groupId}.${subgroupId}`,
+      qualifiedKey: `${namespace}:${groupId}.${subgroupId}`,
       groupId,
       subgroupId,
       name: row.values.strName?.trim() || `物品 ${groupId}.${subgroupId}`,
       desc: row.values.strDesc?.trim() ?? '',
-      images,
+      imageName: image?.name ?? null,
+      imageUrl:
+        ownedByMod && options.resolveOwnImage
+          ? options.resolveOwnImage(image?.name ?? '')
+          : null,
+      fromMod: namespace !== '0',
     })
-  }
-
-  if (items.length === 0) {
-    throw new Error('itemtypes.xml 里没有物品记录')
   }
 
   items.sort(
     (a, b) => Number(a.groupId) - Number(b.groupId) || Number(a.subgroupId) - Number(b.subgroupId),
   )
-
-  const itemByKey = new Map(items.map((item) => [item.key, item]))
-
-  const byGroup = new Map<string, ItemType[]>()
-  for (const item of items) {
-    const bucket = byGroup.get(item.groupId)
-    if (bucket) bucket.push(item)
-    else byGroup.set(item.groupId, [item])
-  }
-  const groups: ItemGroup[] = Array.from(byGroup, ([id, list]) => ({ id, items: list }))
-
-  return { items, itemByKey, groups }
+  return items
 }
 
-export function buildTreasureTables(text: string): {
-  tables: readonly TreasureTable[]
-  tableById: ReadonlyMap<string, TreasureTable>
-} {
-  const rows = parsePmaXml(text, 'treasuretable.xml')
+function buildTables(text: string, namespace: string): readonly TreasureTable[] {
+  const rows = parsePmaXml(text, `treasuretable.xml（${namespace}）`)
   const tables: TreasureTable[] = []
 
   for (const row of rows) {
@@ -113,6 +123,7 @@ export function buildTreasureTables(text: string): {
     if (!id) continue
     tables.push({
       id,
+      namespace,
       name: row.values.strName?.trim() || `表 ${id}`,
       rawValue: row.values.aTreasures ?? '',
       nested: row.values.bNested?.trim() === '1',
@@ -121,20 +132,37 @@ export function buildTreasureTables(text: string): {
     })
   }
 
-  if (tables.length === 0) {
-    throw new Error('treasuretable.xml 里没有掉落表记录')
-  }
-
   tables.sort((a, b) => Number(a.id) - Number(b.id))
-  const tableById = new Map(tables.map((table) => [table.id, table]))
-
-  return { tables, tableById }
+  return tables
 }
 
-export function buildCatalog(itemText: string, treasureText: string): GameCatalog {
+export interface CatalogInput {
+  readonly itemTypesXml: string
+  readonly treasureTableXml: string
+  readonly modItemTypesXml: string
+  readonly resolveModImage: (name: string) => string | null
+}
+
+export function buildCatalog(input: CatalogInput): GameCatalog {
+  const items = buildItems(input.itemTypesXml, {})
+  const modItems = buildItems(input.modItemTypesXml, {
+    namespace: 'Cheating',
+    resolveOwnImage: input.resolveModImage,
+  })
+  const tables = buildTables(input.treasureTableXml, '0')
+
+  const itemByQualifiedKey = new Map<string, ItemType>()
+  for (const item of [...items, ...modItems]) {
+    itemByQualifiedKey.set(item.qualifiedKey, item)
+  }
+
   return {
-    ...buildItemCatalog(itemText),
-    ...buildTreasureTables(treasureText),
+    items,
+    modItems,
+    allItems: [...modItems, ...items],
+    itemByQualifiedKey,
+    tables,
+    tableById: new Map(tables.map((table) => [table.id, table])),
   }
 }
 
@@ -144,52 +172,47 @@ export interface RefResolution {
   readonly sublabel: string
   readonly exists: boolean
   readonly reason: string | null
-  readonly image: string | null
+  readonly item: ItemType | null
 }
 
+/**
+ * 解析一条引用。contextNamespace 是"这条引用写在哪张表所属的命名空间里"：
+ * 原版表传 '0'，模组自己的表传 'Cheating'。
+ */
 export function resolveRef(
   ref: TreasureRef,
-  items: ReadonlyMap<string, ItemType>,
-  tables: ReadonlyMap<string, TreasureTable>,
+  catalog: GameCatalog,
+  contextNamespace: string,
 ): RefResolution {
-  const namespace = ref.namespace
-  const fromOtherMod = namespace !== null && namespace !== '0'
+  const namespace = ref.namespace ?? contextNamespace
 
   if (ref.target.kind === 'item') {
     const key = `${ref.target.groupId}.${ref.target.subgroupId}`
-    const item = items.get(key)
-    if (fromOtherMod) {
-      return {
-        kind: 'item',
-        label: key,
-        sublabel: `来自模组 ${namespace}`,
-        exists: false,
-        reason: `这条引用属于模组「${namespace}」，工具只载入了原版物品表`,
-        image: null,
-      }
-    }
+    const item = catalog.itemByQualifiedKey.get(`${namespace}:${key}`)
+
     if (!item) {
       return {
         kind: 'item',
         label: key,
-        sublabel: '原版物品表里没有这个 ID',
+        sublabel: '找不到这个物品',
         exists: false,
-        reason: `原版 itemtypes.xml 里找不到 ${key}`,
-        image: null,
+        reason: `命名空间「${namespace}」里没有 ${key}`,
+        item: null,
       }
     }
+
     return {
       kind: 'item',
       label: item.name,
       sublabel: item.desc || key,
       exists: true,
       reason: null,
-      image: item.images[0] ?? null,
+      item,
     }
   }
 
   if (ref.target.kind === 'table') {
-    const table = tables.get(ref.target.id)
+    const table = catalog.tableById.get(ref.target.id)
     if (!table) {
       return {
         kind: 'table',
@@ -197,7 +220,7 @@ export function resolveRef(
         sublabel: '掉落表里没有这个 ID',
         exists: false,
         reason: `原版 treasuretable.xml 里找不到 id=${ref.target.id} 的表`,
-        image: null,
+        item: null,
       }
     }
     return {
@@ -206,7 +229,7 @@ export function resolveRef(
       sublabel: `嵌套掉落表 #${table.id}`,
       exists: true,
       reason: null,
-      image: null,
+      item: null,
     }
   }
 
@@ -216,20 +239,13 @@ export function resolveRef(
     sublabel: '无法识别的写法',
     exists: false,
     reason: '这一段既不是 组.子组，也不是掉落表 id',
-    image: null,
+    item: null,
   }
 }
 
-export interface ParsedTable {
-  readonly table: TreasureTable
-  readonly refs: readonly TreasureRef[]
-  readonly broken: number
-}
-
-export function inspectTable(table: TreasureTable): ParsedTable {
-  const refs = parseTreasureList(table.rawValue).filter(
-    (token): token is { kind: 'ref'; ref: TreasureRef } => token.kind === 'ref',
-  )
-  const broken = refs.filter((token) => token.ref.issue !== null).length
-  return { table, refs: refs.map((token) => token.ref), broken }
+export function findTable(
+  catalog: GameCatalog,
+  id: string,
+): TreasureTable | undefined {
+  return catalog.tableById.get(id)
 }
