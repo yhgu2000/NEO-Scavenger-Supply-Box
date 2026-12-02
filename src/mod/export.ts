@@ -4,11 +4,13 @@
  * 内置文件原样写进 zip，只改这几处：
  *   - 四处掉落表的 aTreasures；
  *   - itemtypes 里补给箱的 aCapacities；
- *   - gamevars 里的 nSkillPoints。
+ *   - gamevars 里的 nSkillPoints；
+ *   - getmods.php 整个重写（玩家其它模组要留在中间，见 getmods.ts）。
  * 其余部分（新物品定义、充能配置、图片清单）一律不动。
  */
 
 import { strToU8, zipSync } from 'fflate'
+import type { Locale } from '@/i18n/messages'
 import { serializeTreasureList, type TreasureToken } from '@/lib/game/item-code'
 import {
   MOD_IMAGES,
@@ -16,15 +18,26 @@ import {
   MOD_TEXT_FILES,
   SUPPLY_BOX_ITEM_ID,
 } from './content'
-import { replaceGameVar, replaceItemCapacity, replaceTreasureValue } from './rewrite'
+import { serializeGetMods, type ModLayer } from './getmods'
+import {
+  replaceColumnValue,
+  replaceGameVar,
+  replaceItemCapacity,
+  replaceTreasureValue,
+} from './rewrite'
 import { capacityText, type ModSettings } from './settings'
 import { SLOT_DEFINITIONS, type SlotId } from './slots'
+import { zhTextFor } from './text-zh'
 
 export type SlotContent = Record<SlotId, readonly TreasureToken[]>
 
 export interface ModExportInput {
   readonly content: SlotContent
   readonly settings: ModSettings
+  /** getmods.php 的层顺序，通常来自玩家目录里那份的重排结果 */
+  readonly getModsLayers: readonly ModLayer[]
+  /** 模组文案用哪种语言；中文版只换文字，结构与英文版完全一致 */
+  readonly locale: Locale
 }
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
@@ -53,11 +66,26 @@ function applyEdits(text: string, path: string, input: ModExportInput): string {
     next = replaceGameVar(next, 'nSkillPoints', String(input.settings.skillPoints))
   }
 
+  if (input.locale === 'zh') {
+    for (const entry of zhTextFor(path)) {
+      next = replaceColumnValue(
+        next,
+        entry.table,
+        entry.keyColumn,
+        entry.keyValue,
+        entry.column,
+        entry.value,
+      )
+    }
+  }
+
   return next
 }
 
 export function buildModZip(input: ModExportInput): Uint8Array {
   const files: Record<string, Uint8Array> = {}
+
+  files[MOD_MANIFEST.getMods] = strToU8(serializeGetMods(input.getModsLayers))
 
   for (const file of MOD_TEXT_FILES) {
     files[file.path] = strToU8(applyEdits(file.text, file.path, input))

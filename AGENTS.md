@@ -77,11 +77,13 @@
 导出的是**完整 mod 包**，不是片段：
 
 ```
-getmods.php
-Mods/Cheating/{data,0/data,img}/*
+getmods.php                     现场重排生成，不是照抄模板
+mod/cheat/{data,0/data,img}/*
 ```
 
-其中只有两张表的 `aTreasures` 会被替换（补给箱 `Cheating:1`、C-Store `504`），其余文件用 `replaceTreasureValue` 之外的路径原样写进 zip。**不要顺手去"生成" itemtypes 或图片**——那些属于模组内容，靠工具生成只会引入字段失配风险。
+只有这几处会被改写：四处 `aTreasures`、补给箱的 `aCapacities`、`nSkillPoints`、`getmods.php`；勾中文版时再加 `src/mod/text-zh.ts` 里列的几段文案。其余文件原样写进 zip。**不要顺手去"生成" itemtypes 或图片**——那些属于模组内容，靠工具生成只会引入字段失配风险。
+
+`getmods.php` 的顺序是硬约束：第 1 条固定 `mod` 空壳层（换成覆盖层会卡死在加载画面），末两条固定 `0` → `cheat`，玩家已装的其它模组（尤其 `mod/zh-hans` 汉化层）按原顺序夹在中间。动这块之前先看 `src/mod/getmods.ts` 的注释与 `NOTE.md §3.1`。
 
 ## 已定的技术选择
 

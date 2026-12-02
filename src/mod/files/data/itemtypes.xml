@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-- AUTHOR: Gu Yuhao
+- By Yuhao Gu (顾宇浩)
+- https://yhgu2000.cn
 -->
 
 <pma_xml_export version="1.0">
-    <!--
-    - Database: 'neogame'
-    -->
     <database name="neogame">
-        <!-- Table itemtypes -->
         <table name="itemtypes">
             <column name="id">1</column>
             <column name="nGroupID">1</column>
             <column name="nSubgroupID">1</column>
-            <column name="strName">Airdrop Radio</column>
-            <column name="strDesc">A radio for calling airdrop supply. It says "For Emergency Supply".</column>
+            <column name="strName">Cheat Radio</column>
+            <column name="strDesc">A radio for calling cheat supply -- it says "For Emergency Only."</column>
             <column name="strDescAlt"></column>
             <column name="nCondID">0:1</column>
             <column name="vImageList">0:Itm95GHzDetector.png</column>
@@ -52,8 +49,8 @@
             <column name="id">2</column>
             <column name="nGroupID">1</column>
             <column name="nSubgroupID">2</column>
-            <column name="strName">supply box</column>
-            <column name="strDesc">emergency supply box.</column>
+            <column name="strName">Emergency Supply Box</column>
+            <column name="strDesc">A supply box for emergency situations -- you're welcome.</column>
             <column name="strDescAlt"></column>
             <column name="nCondID">0:1</column>
 			<column name="vImageList">ItmSupplyBox.png</column>

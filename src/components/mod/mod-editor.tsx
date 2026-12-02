@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ArrowUpDown } from 'lucide-react'
 import { ItemHoverCard } from '@/components/items/item-hover'
 import { useItemHover } from '@/components/items/use-item-hover'
 import { TokenRow } from '@/components/mod/token-row'
@@ -8,6 +9,7 @@ import type { MessageKey } from '@/i18n/messages'
 import type { GameCatalog } from '@/lib/game/catalog'
 import type { GameDirectory } from '@/lib/game/directory'
 import { serializeTreasureList, type TreasureToken } from '@/lib/game/item-code'
+import { sortTreasureTokens } from '@/lib/game/sort-treasures'
 import { SLOT_DEFINITIONS, getSlotDefinition, type SlotId, type SlotInitials } from '@/mod/slots'
 
 const SLOT_LABEL: Record<SlotId, MessageKey> = {
@@ -31,6 +33,8 @@ interface ModEditorProps {
   readonly content: Record<SlotId, readonly TreasureToken[]>
   /** 各页签的初始内容，用来判断是否改过、以及「还原」 */
   readonly initials: SlotInitials
+  /** 每追加一件物品 +1：只有它变了才把列表滚到新加的那行 */
+  readonly appendTick: number
   readonly onSelectSlot: (slot: SlotId) => void
   readonly onTokensChange: (slot: SlotId, tokens: readonly TreasureToken[]) => void
 }
@@ -41,6 +45,7 @@ export function ModEditor({
   activeSlot,
   content,
   initials,
+  appendTick,
   onSelectSlot,
   onTokensChange,
 }: ModEditorProps) {
@@ -57,10 +62,23 @@ export function ModEditor({
     )
 
   const listRef = useRef<HTMLUListElement>(null)
+
+  /**
+   * 追加才滚到末尾。
+   *
+   * 这里不能按「条数变了」判断：删除也会让条数变，那样每删一条列表就窜到最后，
+   * 视线全丢。所以由外面在点物品时 +1，只有这个信号变了才滚。
+   */
   useEffect(() => {
     const node = listRef.current
-    if (node) node.scrollTop = node.scrollHeight
-  }, [entries.length, activeSlot])
+    if (node && appendTick > 0) node.scrollTop = node.scrollHeight
+  }, [appendTick])
+
+  /** 换页签各看各的，从顶部开始 */
+  useEffect(() => {
+    const node = listRef.current
+    if (node) node.scrollTop = 0
+  }, [activeSlot])
 
   const dirty = serializeTreasureList(tokens) !== serializeTreasureList(initials[activeSlot])
 
@@ -88,15 +106,31 @@ export function ModEditor({
           {t(SLOT_HINT[slot.id])}
           <span className="ml-1">· {t('editor.count', { count: refCount })}</span>
         </p>
-        {dirty ? (
+        <div className="flex shrink-0 items-center gap-1">
+          {dirty ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => onTokensChange(activeSlot, initials[activeSlot])}
+            >
+              {t('editor.reset')}
+            </Button>
+          ) : null}
           <Button
             size="xs"
             variant="ghost"
-            onClick={() => onTokensChange(activeSlot, initials[activeSlot])}
+            disabled={refCount < 2}
+            title={t('editor.sortHint')}
+            aria-label={t('editor.sortHint')}
+            onClick={() => {
+              hideHover()
+              onTokensChange(activeSlot, sortTreasureTokens(tokens, catalog, slot.namespace))
+            }}
           >
-            {t('editor.reset')}
+            <ArrowUpDown />
+            {t('editor.sort')}
           </Button>
-        ) : null}
+        </div>
       </div>
 
       <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" onScroll={hideHover}>

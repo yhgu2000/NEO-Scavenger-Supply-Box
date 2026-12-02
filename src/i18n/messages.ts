@@ -60,6 +60,8 @@ const en = {
   'editor.junkHint': 'What the Junk store stocks when a new game starts',
   'editor.storeHint': 'What sits on the store shelves',
   'editor.reset': 'Reset',
+  'editor.sort': 'Sort',
+  'editor.sortHint': 'Sort by name. Items joined by | stay together.',
   'editor.count': '{count} entries',
   'editor.empty': 'Click an item on the left to add it here',
   'editor.min': 'Minimum amount',
@@ -77,6 +79,10 @@ const en = {
   'settings.boxHeight': 'Height',
   'settings.boxUnit': 'cells',
   'settings.boxHint': 'Default 4×4 — barely fits ammo. Widen it and rifles, armour and tools will fit inside.',
+  'settings.chinese': 'Write Chinese text',
+  'settings.chineseHint':
+    'Item names and descriptions are written in Chinese. The glyphs come from the Chinese build of the game, not from this mod.',
+  'settings.chineseFollow': 'Following the interface language until you set it yourself.',
   'settings.close': 'Close',
 
   'about.title': 'About',
@@ -98,12 +104,20 @@ const en = {
   'export.step4Title': 'Relaunch',
   'export.step4Body':
     'Start a new game or load a save: the supply box, the cryo facility, the Junk store and the C-Store will hold what you arranged.',
+  'export.noteLayersTitle': 'getmods.php was rebuilt for your install.',
+  'export.noteLayersBody':
+    'The first row is the empty mod container and the last two are this mod (0 → cheat). {count} other layer(s) kept in between, in their original order: {names}.',
+  'export.noteLayersNone':
+    'The first row is the empty mod container and the last two are this mod (0 → cheat). No other mod layers were registered.',
   'export.noteReplaceTitle': 'This replaces your existing mod/cheat.',
   'export.noteReplaceBody':
     'Installed a previous version? Overwrite directly. If the old Mods/Cheating folder is still there, delete it — this build no longer uses it.',
   'export.noteUninstallTitle': 'To uninstall:',
   'export.noteUninstallBody':
     'delete mod/cheat and getmods.php, and the game returns to vanilla.',
+  'export.zhTitle': 'This build has Chinese item text.',
+  'export.zhBody':
+    'Launch the game with NEOScavenger.zh-hans.exe instead of the normal exe, and keep the mod/zh-hans language layer installed — without them, names and descriptions show up as boxes or blank. If that happens, untick the Chinese box under Parameters and download again.',
   'export.badge': 'No original game assets included',
   'export.close': 'Close',
   'export.gotIt': 'Got it',
@@ -189,6 +203,8 @@ const zh: Record<MessageKey, string> = {
   'editor.junkHint': '新开局时旧货店货架上的存货',
   'editor.storeHint': '进便利店时货架上摆的东西',
   'editor.reset': '还原',
+  'editor.sort': '排序',
+  'editor.sortHint': '按名称排序。用 | 连起来的随机组保持在一起。',
   'editor.count': '{count} 项',
   'editor.empty': '点左边的物品加进来',
   'editor.min': '最少数量',
@@ -206,6 +222,9 @@ const zh: Record<MessageKey, string> = {
   'settings.boxHeight': '高',
   'settings.boxUnit': '格',
   'settings.boxHint': '默认 4×4，只放得下子弹。放宽之后枪械、护甲、工具都能塞进去。',
+  'settings.chinese': '生成中文版 Mod',
+  'settings.chineseHint': '物品名和说明写成中文。中文字库来自汉化版主程序，不是这个 mod 自带的。',
+  'settings.chineseFollow': '还没手动改过，跟着界面语言走。',
   'settings.close': '关闭',
 
   'about.title': '关于',
@@ -226,11 +245,19 @@ const zh: Record<MessageKey, string> = {
   'export.step4Title': '重进游戏',
   'export.step4Body':
     '新开局或读档后生效：打开补给箱、搜低温舱、逛旧货店和便利店，里面就是你在右边排的东西。',
+  'export.noteLayersTitle': 'getmods.php 已按你的安装重排。',
+  'export.noteLayersBody':
+    '第 1 条是空的 mod 容器层，末两条是本模组的 0 → cheat；中间按原顺序保留了你原有的 {count} 层其它模组：{names}。',
+  'export.noteLayersNone':
+    '第 1 条是空的 mod 容器层，末两条是本模组的 0 → cheat；你原来没有注册别的模组。',
   'export.noteReplaceTitle': '会替换已有的 mod/cheat。',
   'export.noteReplaceBody':
     '装过旧版直接覆盖即可。如果还留着旧版的 Mods/Cheating 文件夹，删掉它——这个版本已经不用了。',
   'export.noteUninstallTitle': '想卸载：',
   'export.noteUninstallBody': '删掉 mod/cheat 文件夹和 getmods.php，游戏就回到原版。',
+  'export.zhTitle': '这是中文版 Mod。',
+  'export.zhBody':
+    '物品名和说明是中文，需要配合汉化版主程序 NEOScavenger.zh-hans.exe（以及装在 mod/zh-hans 的汉化层）才有字库。用原版 exe 启动会显示成方块或空白；显示不出来，就回「参数修改」取消勾选，重新下载英文版。',
   'export.badge': '不含任何游戏原版资源',
   'export.close': '关闭',
   'export.gotIt': '知道了',

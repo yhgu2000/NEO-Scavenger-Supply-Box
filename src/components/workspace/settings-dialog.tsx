@@ -14,12 +14,25 @@ import {
 interface SettingsDialogProps {
   readonly settings: ModSettings
   readonly installed: boolean
+  /** 模组文案是不是中文 */
+  readonly chinese: boolean
+  /** 玩家还没手动勾过，跟着界面语言走 */
+  readonly chineseFollowsLocale: boolean
+  readonly onChineseChange: (chinese: boolean) => void
   readonly onChange: (settings: ModSettings) => void
   readonly onClose: () => void
 }
 
-/** 参数修改：技能点数、补给箱容量，改完直接写进导出的包 */
-export function SettingsDialog({ settings, installed, onChange, onClose }: SettingsDialogProps) {
+/** 参数修改：技能点数、补给箱容量、模组文案语言，改完直接写进导出的包 */
+export function SettingsDialog({
+  settings,
+  installed,
+  chinese,
+  chineseFollowsLocale,
+  onChineseChange,
+  onChange,
+  onClose,
+}: SettingsDialogProps) {
   const { t } = useI18n()
 
   return (
@@ -93,6 +106,23 @@ export function SettingsDialog({ settings, installed, onChange, onClose }: Setti
             <span className="text-xs text-muted-foreground">{t('settings.boxUnit')}</span>
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">{t('settings.boxHint')}</p>
+        </div>
+
+        <div>
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm text-foreground">{t('settings.chinese')}</span>
+            <input
+              type="checkbox"
+              checked={chinese}
+              aria-label={t('settings.chinese')}
+              className="size-4 cursor-pointer accent-primary"
+              onChange={(event) => onChineseChange(event.target.checked)}
+            />
+          </label>
+          <p className="mt-1.5 text-xs text-muted-foreground">{t('settings.chineseHint')}</p>
+          {chineseFollowsLocale ? (
+            <p className="mt-1 text-xs text-muted-foreground/70">{t('settings.chineseFollow')}</p>
+          ) : null}
         </div>
 
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">

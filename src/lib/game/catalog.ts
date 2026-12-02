@@ -229,10 +229,26 @@ export function resolveRef(
   }
 }
 
-/** 展开嵌套表时的上限，防止极端数据把页面拖住 */
-const FLATTEN_LIMIT = 500
-
 /**
+ * 一条引用显示给人看时叫什么：物品名 → 掉落表名 → `#表 id` / `组.子组`。
+ *
+ * 列表和排序共用它——排序按"看得见的名字"排，跟列表里读到的顺序才一致。
+ */
+export function refLabel(
+  ref: TreasureRef,
+  catalog: GameCatalog,
+  contextNamespace: string,
+): string {
+  const resolved = resolveRef(ref, catalog, contextNamespace)
+  if (resolved.item?.name) return resolved.item.name
+  if (resolved.table?.name) return resolved.table.name
+  if (ref.target.kind === 'table') return `#${ref.target.id}`
+  if (ref.target.kind === 'item') return `${ref.target.groupId}.${ref.target.subgroupId}`
+  return ref.target.text
+}
+
+/** 展开嵌套表时的上限，防止极端数据把页面拖住 */
+const FLATTEN_LIMIT = 500/**
  * 把一张嵌套掉落表展开成具体的物品，深度优先、按表里的顺序。
  *
  * 按**名字**去重：原版有大量同名但 id 不同的条目（一堆 `food`、`bed roll`），

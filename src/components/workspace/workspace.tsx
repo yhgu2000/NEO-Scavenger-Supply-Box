@@ -6,6 +6,8 @@ import { ExportDialog } from '@/components/workspace/export-dialog'
 import { WorkspaceHeader } from '@/components/workspace/header'
 import { SettingsDialog } from '@/components/workspace/settings-dialog'
 import type { ResetTarget } from '@/components/workspace/reset-menu'
+import { useI18n } from '@/i18n/context'
+import type { Locale } from '@/i18n/messages'
 import type { ItemType } from '@/lib/game/catalog'
 import type { LoadedGame } from '@/lib/game/load-game'
 import { appendRef, createItemRef, type TreasureToken } from '@/lib/game/item-code'
@@ -51,16 +53,22 @@ interface WorkspaceProps {
 }
 
 export function Workspace({ game, onReset }: WorkspaceProps) {
+  const { locale } = useI18n()
   const [state, dispatch] = useReducer(
     workspaceReducer,
     game.initials,
     (content): WorkspaceState => ({ slot: 'supply', content }),
   )
   const [settings, setSettings] = useState<ModSettings>(game.settings)
+  // null = 还没手动勾过，模组文案跟着界面语言走；勾/取消之后就由玩家说了算
+  const [outputLocale, setOutputLocale] = useState<Locale | null>(null)
+  /** 每从左边点一件物品 +1，右侧列表据此滚到新加的那行 */
+  const [appendTick, setAppendTick] = useState(0)
   const [exportOpen, setExportOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const { catalog, directory, stats } = game
+  const modLocale = outputLocale ?? locale
 
   const issueCount = Object.values(state.content)
     .flat()
@@ -83,6 +91,7 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
       slot: state.slot,
       tokens: appendRef(state.content[state.slot], ref),
     })
+    setAppendTick((tick) => tick + 1)
   }
 
   function handleReset(target: ResetTarget) {
@@ -106,7 +115,12 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
     if (issueCount > 0) return
     downloadBytes(
       MOD_ARCHIVE_NAME,
-      buildModZip({ content: state.content, settings }),
+      buildModZip({
+        content: state.content,
+        settings,
+        getModsLayers: game.getMods.layers,
+        locale: modLocale,
+      }),
       'application/zip',
     )
     setExportOpen(true)
@@ -134,6 +148,7 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
           activeSlot={state.slot}
           content={state.content}
           initials={game.initials}
+          appendTick={appendTick}
           onSelectSlot={(slot) => dispatch({ type: 'slot/selected', slot })}
           onTokensChange={(slot, tokens) => dispatch({ type: 'tokens/changed', slot, tokens })}
         />
@@ -143,6 +158,9 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
         <SettingsDialog
           settings={settings}
           installed={game.installed}
+          chinese={modLocale === 'zh'}
+          chineseFollowsLocale={outputLocale === null}
+          onChineseChange={(chinese) => setOutputLocale(chinese ? 'zh' : 'en')}
           onChange={setSettings}
           onClose={() => setSettingsOpen(false)}
         />
@@ -150,7 +168,13 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
 
       {aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
 
-      {exportOpen ? <ExportDialog onClose={() => setExportOpen(false)} /> : null}
+      {exportOpen ? (
+        <ExportDialog
+          chinese={modLocale === 'zh'}
+          getMods={game.getMods}
+          onClose={() => setExportOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

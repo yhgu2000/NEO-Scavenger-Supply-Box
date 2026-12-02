@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-- AUTHOR: Gu Yuhao
+- By Yuhao Gu (顾宇浩)
+- https://yhgu2000.cn
 -->
 
 <pma_xml_export version="1.0">
     <database>
         <table name="chargeprofiles">
             <column name="nID">1</column>
-            <column name="strName">get a airdrop box.</column>
+            <column name="strName">Call for emergency supply.</column>
             <column name="strItemID">1.2</column>
             <column name="fPerUse">-1</column>
             <column name="fPerHour">0</column>

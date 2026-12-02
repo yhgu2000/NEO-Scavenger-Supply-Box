@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n/context'
 import { translateIssue, translateMiss } from '@/i18n/translate-ref'
-import { resolveRef, tableItems, type GameCatalog } from '@/lib/game/catalog'
+import { resolveRef, refLabel, tableItems, type GameCatalog } from '@/lib/game/catalog'
 import type { GameDirectory } from '@/lib/game/directory'
 import {
   removeRefAt,
@@ -82,14 +82,7 @@ export function TokenRow({
     : itemUrl
 
   const bad = treasure.issue !== null || !resolved.exists
-  const title =
-    item?.name ??
-    resolved.table?.name ??
-    (treasure.target.kind === 'table'
-      ? `#${treasure.target.id}`
-      : treasure.target.kind === 'item'
-        ? `${treasure.target.groupId}.${treasure.target.subgroupId}`
-        : treasure.target.text)
+  const title = refLabel(treasure, catalog, namespace)
   const note = treasure.issue
     ? translateIssue(treasure.issue, t)
     : resolved.exists

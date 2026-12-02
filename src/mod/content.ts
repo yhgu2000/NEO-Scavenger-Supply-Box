@@ -8,7 +8,7 @@
  * 必须由用户选择本地游戏目录实时读取。
  */
 
-import getModsPhp from './files/getmods.php?raw'
+import type { ModIdentity } from './getmods'
 import getImagesPhp from './files/getimages.php?raw'
 import overlayGameVarsXml from './files/0/data/gamevars.xml?raw'
 import overlayGetImagesPhp from './files/0/getimages.php?raw'
@@ -28,8 +28,24 @@ export const MOD_NAME = 'NEO Scavenger Cheat Mod'
  */
 export const MOD_NAMESPACE = 'cheat'
 
+/** 所有模组都放在游戏根目录的这个文件夹下；它自己也是一层（见 getmods.ts） */
+export const MOD_ROOT = 'mod'
+
 /** mod 在游戏根目录下的位置 */
-export const MOD_FOLDER = `mod/${MOD_NAMESPACE}`
+export const MOD_FOLDER = `${MOD_ROOT}/${MOD_NAMESPACE}`
+
+/**
+ * 本模组在 getmods.php 里的三层身份。
+ *
+ * `container` 是打头那个空壳层，覆盖层排在第一条会把加载卡死（NOTE.md §3.1）；
+ * `overlay` / `content` 固定收尾，`0` 在 `cheat` 前面。
+ */
+export const MOD_IDENTITY: ModIdentity = {
+  container: { name: MOD_ROOT, url: MOD_ROOT },
+  overlay: { name: '0', url: `${MOD_FOLDER}/0` },
+  content: { name: MOD_NAMESPACE, url: MOD_FOLDER },
+  legacyUrls: ['Mods/Cheating', 'Mods/Cheating/0'],
+}
 
 /** 补给箱那一条 itemtypes 的 id，以及它的原始容量 */
 export const SUPPLY_BOX_ITEM_ID = '2'
@@ -57,8 +73,11 @@ export const MOD_MANIFEST = {
   treasureTable: `${MOD_FOLDER}/data/treasuretable.xml`,
 } as const
 
+/**
+ * 原样写进 zip 的文本文件。**不含 getmods.php**——那个要按玩家已有的模组重排，
+ * 由 `buildModZip` 现场生成（见 getmods.ts）。
+ */
 export const MOD_TEXT_FILES: readonly ModTextFile[] = [
-  { path: MOD_MANIFEST.getMods, text: getModsPhp },
   { path: MOD_MANIFEST.getImages, text: getImagesPhp },
   { path: MOD_MANIFEST.overlayGetImages, text: overlayGetImagesPhp },
   { path: MOD_MANIFEST.overlayGameVars, text: overlayGameVarsXml },

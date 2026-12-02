@@ -84,3 +84,22 @@ export function replaceGameVar(xml: string, name: string, value: string): string
     `模组文件里找不到 strName=${name} 的配置`,
   )
 }
+
+/** 按主键找到某一行，替换其中任意一个字段（中文文案用） */
+export function replaceColumnValue(
+  xml: string,
+  tableName: string,
+  keyColumn: string,
+  keyValue: string,
+  column: string,
+  value: string,
+): string {
+  return rewriteRow(
+    xml,
+    tableName,
+    (block) => readColumn(block, keyColumn)?.trim() === keyValue,
+    column,
+    value,
+    `模组文件里找不到 ${tableName} 中 ${keyColumn}=${keyValue} 的记录`,
+  )
+}

@@ -1,4 +1,5 @@
-import { MOD_IMAGE_BY_NAME, MOD_NAMESPACE, modItemTypesXml } from '@/mod/content'
+import { MOD_IDENTITY, MOD_IMAGE_BY_NAME, MOD_MANIFEST, MOD_NAMESPACE, modItemTypesXml } from '@/mod/content'
+import { parseGetMods, planGetMods, type GetModsPlan } from '@/mod/getmods'
 import { readInstalledMod } from '@/mod/installed'
 import { resolveSettings, type ModSettings } from '@/mod/settings'
 import { resolveSlotInitials, resolveVanillaInitials, type SlotInitials } from '@/mod/slots'
@@ -24,6 +25,26 @@ export interface LoadedGame {
   readonly settings: ModSettings
   /** 选的目录里已经装着本模组 */
   readonly installed: boolean
+  /** 导出时要写的 getmods.php：玩家其它模组保留在中间 */
+  readonly getMods: GetModsPlan
+}
+
+/**
+ * 读玩家根目录的 getmods.php。读不到（新装的游戏、文件被别的工具写坏）
+ * 就当没有其它模组，只注册我们自己那三层。
+ */
+async function readGetMods(directory: GameDirectory): Promise<GetModsPlan> {
+  let existing: readonly { name: string; url: string }[] = []
+
+  if (directory.has(MOD_MANIFEST.getMods)) {
+    try {
+      existing = parseGetMods(await directory.readText(MOD_MANIFEST.getMods))
+    } catch {
+      existing = []
+    }
+  }
+
+  return planGetMods(existing, MOD_IDENTITY)
 }
 
 /**
@@ -40,10 +61,11 @@ export async function loadGame(files: FileList): Promise<LoadedGame> {
   }
 
   try {
-    const [itemText, treasureText, installed] = await Promise.all([
+    const [itemText, treasureText, installed, getMods] = await Promise.all([
       directory.readText(ITEM_TYPES_PATH),
       directory.readText(TREASURE_TABLE_PATH),
       readInstalledMod(directory),
+      readGetMods(directory),
     ])
 
     const catalog = buildCatalog({
@@ -66,6 +88,7 @@ export async function loadGame(files: FileList): Promise<LoadedGame> {
       vanilla: resolveVanillaInitials(catalog),
       settings: resolveSettings(installed),
       installed: installed !== null,
+      getMods,
     }
   } catch (error) {
     directory.dispose()
