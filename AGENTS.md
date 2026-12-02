@@ -83,7 +83,7 @@ mod/cheat/{data,0/data,img}/*
 
 只有这几处会被改写：四处 `aTreasures`、补给箱的 `aCapacities`、`nSkillPoints`、`getmods.php`；勾中文版时再加 `src/mod/text-zh.ts` 里列的几段文案。其余文件原样写进 zip。**不要顺手去"生成" itemtypes 或图片**——那些属于模组内容，靠工具生成只会引入字段失配风险。
 
-`getmods.php` 的顺序是硬约束：第 1 条固定 `mod` 空壳层（换成覆盖层会卡死在加载画面），末两条固定 `0` → `cheat`，玩家已装的其它模组（尤其 `mod/zh-hans` 汉化层）按原顺序夹在中间。动这块之前先看 `src/mod/getmods.ts` 的注释与 `NOTE.md §3.1`。
+`getmods.php` 的顺序是硬约束：第 1 条固定 `mod` 空壳层（换成覆盖层会卡死在加载画面），末两条固定**先 `cheat` 再它自己的 `0`**（顺序反过来加载不出来），玩家已装的其它模组（尤其 `mod/zh-hans` 汉化层）按原顺序夹在中间。动这块之前先看 `src/mod/getmods.ts` 的注释与 `NOTE.md §3.1`。
 
 ## 已定的技术选择
 

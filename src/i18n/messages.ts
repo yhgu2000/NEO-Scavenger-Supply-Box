@@ -106,9 +106,9 @@ const en = {
     'Start a new game or load a save: the supply box, the cryo facility, the Junk store and the C-Store will hold what you arranged.',
   'export.noteLayersTitle': 'getmods.php was rebuilt for your install.',
   'export.noteLayersBody':
-    'The first row is the empty mod container and the last two are this mod (0 → cheat). {count} other layer(s) kept in between, in their original order: {names}.',
+    'The first row is the empty mod container and the last two are this mod — cheat, then its 0 overlay. {count} other layer(s) kept in between, in their original order: {names}.',
   'export.noteLayersNone':
-    'The first row is the empty mod container and the last two are this mod (0 → cheat). No other mod layers were registered.',
+    'The first row is the empty mod container and the last two are this mod — cheat, then its 0 overlay. No other mod layers were registered.',
   'export.noteReplaceTitle': 'This replaces your existing mod/cheat.',
   'export.noteReplaceBody':
     'Installed a previous version? Overwrite directly. If the old Mods/Cheating folder is still there, delete it — this build no longer uses it.',
@@ -247,9 +247,9 @@ const zh: Record<MessageKey, string> = {
     '新开局或读档后生效：打开补给箱、搜低温舱、逛旧货店和便利店，里面就是你在右边排的东西。',
   'export.noteLayersTitle': 'getmods.php 已按你的安装重排。',
   'export.noteLayersBody':
-    '第 1 条是空的 mod 容器层，末两条是本模组的 0 → cheat；中间按原顺序保留了你原有的 {count} 层其它模组：{names}。',
+    '第 1 条是空的 mod 容器层，末两条是本模组的 cheat 和它的 0 覆盖层；中间按原顺序保留了你原有的 {count} 层其它模组：{names}。',
   'export.noteLayersNone':
-    '第 1 条是空的 mod 容器层，末两条是本模组的 0 → cheat；你原来没有注册别的模组。',
+    '第 1 条是空的 mod 容器层，末两条是本模组的 cheat 和它的 0 覆盖层；你原来没有注册别的模组。',
   'export.noteReplaceTitle': '会替换已有的 mod/cheat。',
   'export.noteReplaceBody':
     '装过旧版直接覆盖即可。如果还留着旧版的 Mods/Cheating 文件夹，删掉它——这个版本已经不用了。',

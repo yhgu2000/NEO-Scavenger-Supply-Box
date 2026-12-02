@@ -38,7 +38,8 @@ export const MOD_FOLDER = `${MOD_ROOT}/${MOD_NAMESPACE}`
  * 本模组在 getmods.php 里的三层身份。
  *
  * `container` 是打头那个空壳层，覆盖层排在第一条会把加载卡死（NOTE.md §3.1）；
- * `overlay` / `content` 固定收尾，`0` 在 `cheat` 前面。
+ * `content` / `overlay` 固定收尾，**内容层在前、它自己的 `0` 在后**——
+ * 顺序反过来实测加载不出来。
  */
 export const MOD_IDENTITY: ModIdentity = {
   container: { name: MOD_ROOT, url: MOD_ROOT },

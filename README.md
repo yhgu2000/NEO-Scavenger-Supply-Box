@@ -33,10 +33,10 @@ nRows=4
 &strModURL0=mod
 &strModName1=0            ← 你装的其它模组，原顺序保留在中间
 &strModURL1=mod/zh-hans
-&strModName2=0            ← 固定末两条：本模组
-&strModURL2=mod/cheat/0
-&strModName3=cheat
-&strModURL3=mod/cheat
+&strModName2=cheat        ← 固定末两条：本模组的内容层
+&strModURL2=mod/cheat
+&strModName3=0            ← 再跟它自己的 0 覆盖层（顺序反过来加载不出来）
+&strModURL3=mod/cheat/0
 ```
 
 旧版工具留下的 `Mods/Cheating` 注册会被清掉。下载说明里会列出中间保住了哪几层，装完可以对着看一眼。
