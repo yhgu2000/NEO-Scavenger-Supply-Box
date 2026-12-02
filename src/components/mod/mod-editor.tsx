@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { ArrowUpDown } from 'lucide-react'
 import { ItemHoverCard } from '@/components/items/item-hover'
 import { useItemHover } from '@/components/items/use-item-hover'
+import { SortMenu } from '@/components/mod/sort-menu'
 import { TokenRow } from '@/components/mod/token-row'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n/context'
@@ -116,20 +116,13 @@ export function ModEditor({
               {t('editor.reset')}
             </Button>
           ) : null}
-          <Button
-            size="xs"
-            variant="ghost"
+          <SortMenu
             disabled={refCount < 2}
-            title={t('editor.sortHint')}
-            aria-label={t('editor.sortHint')}
-            onClick={() => {
+            onPick={(mode) => {
               hideHover()
-              onTokensChange(activeSlot, sortTreasureTokens(tokens, catalog, slot.namespace))
+              onTokensChange(activeSlot, sortTreasureTokens(tokens, catalog, slot.namespace, mode))
             }}
-          >
-            <ArrowUpDown />
-            {t('editor.sort')}
-          </Button>
+          />
         </div>
       </div>
 

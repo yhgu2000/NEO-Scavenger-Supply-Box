@@ -18,6 +18,8 @@ import chargeProfilesXml from './files/data/chargeprofiles.xml?raw'
 import treasureTableXml from './files/data/treasuretable.xml?raw'
 import supplyBoxImage from './files/img/ItmSupplyBox.png?inline'
 import supplyBoxStoredImage from './files/img/x2_ItmSupplyBox.png?inline'
+import radioImage from './files/img/ItmCheatRadio.png?inline'
+import radioStoredImage from './files/img/x2_ItmCheatRadio.png?inline'
 
 /** mod 的正式名，站点标题和关于面板都用它 */
 export const MOD_NAME = 'NEO Scavenger Cheat Mod'
@@ -69,6 +71,8 @@ export const MOD_MANIFEST = {
   overlayGetImages: `${MOD_FOLDER}/0/getimages.php`,
   overlayGameVars: `${MOD_FOLDER}/0/data/gamevars.xml`,
   overlayTreasureTable: `${MOD_FOLDER}/0/data/treasuretable.xml`,
+  /** 只有玩家削弱魔伽怨灵时才生成（见 wraith.ts） */
+  overlayConditions: `${MOD_FOLDER}/0/data/conditions.xml`,
   itemTypes: `${MOD_FOLDER}/data/itemtypes.xml`,
   chargeProfiles: `${MOD_FOLDER}/data/chargeprofiles.xml`,
   treasureTable: `${MOD_FOLDER}/data/treasuretable.xml`,
@@ -91,6 +95,8 @@ export const MOD_TEXT_FILES: readonly ModTextFile[] = [
 export const MOD_IMAGES: readonly ModImageFile[] = [
   { path: `${MOD_FOLDER}/img/ItmSupplyBox.png`, dataUrl: supplyBoxImage },
   { path: `${MOD_FOLDER}/img/x2_ItmSupplyBox.png`, dataUrl: supplyBoxStoredImage },
+  { path: `${MOD_FOLDER}/img/ItmCheatRadio.png`, dataUrl: radioImage },
+  { path: `${MOD_FOLDER}/img/x2_ItmCheatRadio.png`, dataUrl: radioStoredImage },
 ]
 
 export function modItemTypesXml(): string {
@@ -106,4 +112,6 @@ export function modOwnTreasureTableXml(): string {
 export const MOD_IMAGE_BY_NAME: ReadonlyMap<string, string> = new Map([
   ['ItmSupplyBox.png', supplyBoxImage],
   ['x2_ItmSupplyBox.png', supplyBoxStoredImage],
+  ['ItmCheatRadio.png', radioImage],
+  ['x2_ItmCheatRadio.png', radioStoredImage],
 ])

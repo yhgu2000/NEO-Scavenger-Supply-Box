@@ -120,6 +120,7 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
         settings,
         getModsLayers: game.getMods.layers,
         locale: modLocale,
+        wraithRow: game.wraithRow,
       }),
       'application/zip',
     )
@@ -158,6 +159,7 @@ export function Workspace({ game, onReset }: WorkspaceProps) {
         <SettingsDialog
           settings={settings}
           installed={game.installed}
+          wraithAvailable={game.wraithRow !== null}
           chinese={modLocale === 'zh'}
           chineseFollowsLocale={outputLocale === null}
           onChineseChange={(chinese) => setOutputLocale(chinese ? 'zh' : 'en')}

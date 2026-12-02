@@ -2,6 +2,7 @@ import { Modal } from '@/components/common/modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n/context'
+import type { MessageKey } from '@/i18n/messages'
 import {
   BOX_LIMITS,
   ORIGINAL_SKILL_POINTS,
@@ -10,10 +11,20 @@ import {
   clampSkillPoints,
   type ModSettings,
 } from '@/mod/settings'
+import { WRAITH_LEVELS, type WraithArmorLevel } from '@/mod/wraith'
+
+const WRAITH_LABEL: Record<WraithArmorLevel, MessageKey> = {
+  vanilla: 'settings.wraithVanilla',
+  medium: 'settings.wraithMedium',
+  weak: 'settings.wraithWeak',
+  noob: 'settings.wraithNoob',
+}
 
 interface SettingsDialogProps {
   readonly settings: ModSettings
   readonly installed: boolean
+  /** 目录里读不到原版条件 837 时，这一组按钮禁用 */
+  readonly wraithAvailable: boolean
   /** 模组文案是不是中文 */
   readonly chinese: boolean
   /** 玩家还没手动勾过，跟着界面语言走 */
@@ -23,10 +34,11 @@ interface SettingsDialogProps {
   readonly onClose: () => void
 }
 
-/** 参数修改：技能点数、补给箱容量、模组文案语言，改完直接写进导出的包 */
+/** 参数修改：技能点数、补给箱容量、魔伽怨灵、文案语言，改完直接写进导出的包 */
 export function SettingsDialog({
   settings,
   installed,
+  wraithAvailable,
   chinese,
   chineseFollowsLocale,
   onChineseChange,
@@ -106,6 +118,26 @@ export function SettingsDialog({
             <span className="text-xs text-muted-foreground">{t('settings.boxUnit')}</span>
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">{t('settings.boxHint')}</p>
+        </div>
+
+        <div>
+          <p className="text-sm text-foreground">{t('settings.wraith')}</p>
+          <div className="mt-2 grid grid-cols-4 gap-1">
+            {WRAITH_LEVELS.map((level) => (
+              <Button
+                key={level}
+                size="xs"
+                variant={settings.wraithArmor === level ? 'secondary' : 'ghost'}
+                disabled={!wraithAvailable}
+                onClick={() => onChange({ ...settings, wraithArmor: level })}
+              >
+                {t(WRAITH_LABEL[level])}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {wraithAvailable ? t('settings.wraithHint') : t('settings.wraithMissing')}
+          </p>
         </div>
 
         <div>

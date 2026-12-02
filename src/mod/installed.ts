@@ -11,7 +11,8 @@
 
 import type { GameDirectory } from '@/lib/game/directory'
 import { parsePmaXml } from '@/lib/game/pma-xml'
-import { MOD_FOLDER, SUPPLY_BOX_ITEM_ID } from './content'
+import { MOD_FOLDER, MOD_MANIFEST, SUPPLY_BOX_ITEM_ID } from './content'
+import { armorValueInRow, extractWraithRow } from './wraith'
 
 const OVERLAY_TREASURE = `${MOD_FOLDER}/0/data/treasuretable.xml`
 const OWN_TREASURE = `${MOD_FOLDER}/data/treasuretable.xml`
@@ -23,6 +24,8 @@ export interface InstalledMod {
   readonly tables: ReadonlyMap<string, string>
   readonly skillPoints: string | null
   readonly boxCapacity: string | null
+  /** 削弱魔伽怨灵时生成的那份 conditions.xml 里的护甲值 */
+  readonly wraithArmorValue: string | null
 }
 
 async function readOptional(directory: GameDirectory, path: string): Promise<string> {
@@ -62,14 +65,22 @@ function readBoxCapacity(xml: string): string | null {
   return null
 }
 
+/** 削弱魔伽怨灵写的那份 conditions.xml 里，837 的护甲值 */
+function readWraithArmor(xml: string): string | null {
+  if (xml === '') return null
+  const row = extractWraithRow(xml)
+  return row ? armorValueInRow(row) : null
+}
+
 export async function readInstalledMod(directory: GameDirectory): Promise<InstalledMod | null> {
   if (!directory.has(OVERLAY_TREASURE)) return null
 
-  const [overlayText, ownText, gameVarsText, itemTypesText] = await Promise.all([
+  const [overlayText, ownText, gameVarsText, itemTypesText, conditionsText] = await Promise.all([
     readOptional(directory, OVERLAY_TREASURE),
     readOptional(directory, OWN_TREASURE),
     readOptional(directory, OVERLAY_GAMEVARS),
     readOptional(directory, OWN_ITEMTYPES),
+    readOptional(directory, MOD_MANIFEST.overlayConditions),
   ])
 
   const tables = new Map<string, string>()
@@ -90,5 +101,6 @@ export async function readInstalledMod(directory: GameDirectory): Promise<Instal
     tables,
     skillPoints: readSkillPoints(gameVarsText),
     boxCapacity: readBoxCapacity(itemTypesText),
+    wraithArmorValue: readWraithArmor(conditionsText),
   }
 }

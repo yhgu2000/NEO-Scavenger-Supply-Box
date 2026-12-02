@@ -5,7 +5,8 @@
  *   - 四处掉落表的 aTreasures；
  *   - itemtypes 里补给箱的 aCapacities；
  *   - gamevars 里的 nSkillPoints；
- *   - getmods.php 整个重写（玩家其它模组要留在中间，见 getmods.ts）。
+ *   - getmods.php 整个重写（玩家其它模组要留在中间，见 getmods.ts）；
+ *   - conditions.xml：魔伽怨灵的护甲，按档位改写原版 837 那一行（见 wraith.ts）。
  * 其余部分（新物品定义、充能配置、图片清单）一律不动。
  */
 
@@ -28,6 +29,7 @@ import {
 import { capacityText, type ModSettings } from './settings'
 import { SLOT_DEFINITIONS, type SlotId } from './slots'
 import { zhTextFor } from './text-zh'
+import { buildWraithOverlay } from './wraith'
 
 export type SlotContent = Record<SlotId, readonly TreasureToken[]>
 
@@ -38,6 +40,8 @@ export interface ModExportInput {
   readonly getModsLayers: readonly ModLayer[]
   /** 模组文案用哪种语言；中文版只换文字，结构与英文版完全一致 */
   readonly locale: Locale
+  /** 原版条件 837 的整行；读不到就不生成削弱怨灵那份文件 */
+  readonly wraithRow: string | null
 }
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
@@ -86,6 +90,13 @@ export function buildModZip(input: ModExportInput): Uint8Array {
   const files: Record<string, Uint8Array> = {}
 
   files[MOD_MANIFEST.getMods] = strToU8(serializeGetMods(input.getModsLayers))
+
+  // 怨灵那份总是写：选「原版」时原样写回，免得以前下过削弱版的玩家留着旧效果
+  if (input.wraithRow) {
+    files[MOD_MANIFEST.overlayConditions] = strToU8(
+      buildWraithOverlay(input.wraithRow, input.settings.wraithArmor),
+    )
+  }
 
   for (const file of MOD_TEXT_FILES) {
     files[file.path] = strToU8(applyEdits(file.text, file.path, input))

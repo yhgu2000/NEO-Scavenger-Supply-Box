@@ -65,6 +65,34 @@ function parseImageRef(raw: string): ImageRef {
   return { name: value, namespace: null }
 }
 
+/** 画在人身上的立绘、拿在手里的图，都不适合当列表缩略图 */
+const WORN_IMAGE = /(held|worn|equipped|carried)/i
+
+/**
+ * 从 `vImageList` 里挑一张当缩略图。
+ *
+ * 原版的多图物品里，**第一张常常是"挂在身上"的立绘**（242×300 那种大竖图），
+ * 塞进 10 来像素高的格子就成了一条竖线，看着像没图 —— `high-tech rifle`（60.2）
+ * 就是这样：首图 `ItmLaserRifle.png` 242×340，平放的 `ItmLaserRifleStored.png` 才 150×40。
+ * 所以优先 `*Stored*`，其次排除 Held/Worn/Equipped，最后才退回第一张。
+ * 只是显示用，不参与导出。
+ */
+/** 导出是为了能单独跑一遍验证（纯函数，不碰 DOM） */
+export function pickInventoryImage(raw: string): ImageRef | null {
+  const names = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '')
+  if (names.length === 0) return null
+
+  const chosen =
+    names.find((name) => /stored/i.test(name)) ??
+    names.find((name) => !WORN_IMAGE.test(name)) ??
+    (names[0] as string)
+
+  return parseImageRef(chosen)
+}
+
 interface ItemCatalogOptions {
   readonly namespace?: string
   /** 模组自带图按文件名取 data URL */
@@ -82,11 +110,7 @@ function buildItems(text: string, options: ItemCatalogOptions): readonly ItemTyp
     const subgroupId = row.values.nSubgroupID?.trim()
     if (!groupId || !subgroupId) continue
 
-    const first = (row.values.vImageList ?? '')
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter((entry) => entry !== '')[0]
-    const image = first ? parseImageRef(first) : null
+    const image = pickInventoryImage(row.values.vImageList ?? '')
     const imageNamespace = image ? (image.namespace ?? namespace) : null
     const ownedByMod = imageNamespace !== null && imageNamespace !== '0'
 

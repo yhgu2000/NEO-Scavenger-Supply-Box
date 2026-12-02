@@ -5,16 +5,16 @@
 -->
 
 <pma_xml_export version="1.0">
-    <database>
-        <table name="chargeprofiles">
-            <column name="nID">1</column>
-            <column name="strName">Call for emergency supply.</column>
-            <column name="strItemID">1.2</column>
-            <column name="fPerUse">-1</column>
-            <column name="fPerHour">0</column>
-            <column name="fPerHourEquipped">0</column>
-            <column name="fPerHex">0</column>
-            <column name="bDegrade">0</column>
-        </table>
-    </database>
+  <database>
+    <table name="chargeprofiles">
+      <column name="nID">1</column>
+      <column name="strName">Call for emergency supply.</column>
+      <column name="strItemID">1.2</column>
+      <column name="fPerUse">-1</column>
+      <column name="fPerHour">0</column>
+      <column name="fPerHourEquipped">0</column>
+      <column name="fPerHex">0</column>
+      <column name="bDegrade">0</column>
+    </table>
+  </database>
 </pma_xml_export>

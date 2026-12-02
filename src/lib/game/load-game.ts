@@ -3,6 +3,7 @@ import { parseGetMods, planGetMods, type GetModsPlan } from '@/mod/getmods'
 import { readInstalledMod } from '@/mod/installed'
 import { resolveSettings, type ModSettings } from '@/mod/settings'
 import { resolveSlotInitials, resolveVanillaInitials, type SlotInitials } from '@/mod/slots'
+import { extractWraithRow } from '@/mod/wraith'
 import { buildCatalog, type GameCatalog } from './catalog'
 import {
   ITEM_TYPES_PATH,
@@ -13,6 +14,9 @@ import {
   type GameStats,
 } from './directory'
 import { DataError } from './errors'
+
+/** 魔伽怨灵的护甲在条件表里；只在需要时读，读不到就隐藏对应选项 */
+const CONDITIONS_PATH = 'data/conditions.xml'
 
 export interface LoadedGame {
   readonly directory: GameDirectory
@@ -27,6 +31,8 @@ export interface LoadedGame {
   readonly installed: boolean
   /** 导出时要写的 getmods.php：玩家其它模组保留在中间 */
   readonly getMods: GetModsPlan
+  /** 原版条件 837（Wearing Merga armor）的完整一行，削弱怨灵时拿它当模板 */
+  readonly wraithRow: string | null
 }
 
 /**
@@ -47,6 +53,15 @@ async function readGetMods(directory: GameDirectory): Promise<GetModsPlan> {
   return planGetMods(existing, MOD_IDENTITY)
 }
 
+async function readWraithRow(directory: GameDirectory): Promise<string | null> {
+  if (!directory.has(CONDITIONS_PATH)) return null
+  try {
+    return extractWraithRow(await directory.readText(CONDITIONS_PATH))
+  } catch {
+    return null
+  }
+}
+
 /**
  * 装配层：把用户选的游戏目录 + 内置的模组物品合成一份 catalog，
  * 再把四处掉落表和参数面板的初始值准备好。
@@ -61,11 +76,12 @@ export async function loadGame(files: FileList): Promise<LoadedGame> {
   }
 
   try {
-    const [itemText, treasureText, installed, getMods] = await Promise.all([
+    const [itemText, treasureText, installed, getMods, wraithRow] = await Promise.all([
       directory.readText(ITEM_TYPES_PATH),
       directory.readText(TREASURE_TABLE_PATH),
       readInstalledMod(directory),
       readGetMods(directory),
+      readWraithRow(directory),
     ])
 
     const catalog = buildCatalog({
@@ -89,6 +105,7 @@ export async function loadGame(files: FileList): Promise<LoadedGame> {
       settings: resolveSettings(installed),
       installed: installed !== null,
       getMods,
+      wraithRow,
     }
   } catch (error) {
     directory.dispose()

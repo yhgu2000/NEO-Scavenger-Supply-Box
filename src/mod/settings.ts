@@ -1,18 +1,21 @@
 /**
- * 参数修改面板的数据：技能点数、补给箱容量。
+ * 参数修改面板的数据：技能点数、补给箱容量、魔伽怨灵的护甲。
  *
  * 和物品表用同一条逻辑：打开目录时优先用游戏里当前装着的 mod 的配置，
- * 没有就回退原版（15 点技能、补给箱保持模组自带的 4x4）。
+ * 没有就回退原版（15 点技能、补给箱保持模组自带的 4x4、怨灵护甲原样不动）。
  */
 
 import { SUPPLY_BOX_DEFAULT_CAPACITY } from './content'
 import type { InstalledMod } from './installed'
+import { armorLevelFromValue, type WraithArmorLevel } from './wraith'
 
 export interface ModSettings {
   readonly skillPoints: number
   /** 补给箱宽、高（格） */
   readonly boxWidth: number
   readonly boxHeight: number
+  /** 魔伽怨灵的护甲档位，改的是原版条件 837 */
+  readonly wraithArmor: WraithArmorLevel
 }
 
 /** 原版 gamevars.xml 里 nSkillPoints 的值 */
@@ -46,6 +49,7 @@ export const VANILLA_SETTINGS: ModSettings = {
   skillPoints: ORIGINAL_SKILL_POINTS,
   boxWidth: DEFAULT_BOX.width,
   boxHeight: DEFAULT_BOX.height,
+  wraithArmor: 'vanilla',
 }
 
 export function parseCapacity(value: string | null): { width: number; height: number } | null {
@@ -68,12 +72,14 @@ export function capacityText(settings: ModSettings): string {
 export function resolveSettings(installed: InstalledMod | null): ModSettings {
   const saved = Number(installed?.skillPoints ?? Number.NaN)
   const capacity = parseCapacity(installed?.boxCapacity ?? null)
+  const wraithArmor = armorLevelFromValue(installed?.wraithArmorValue ?? null)
 
-  if (!Number.isFinite(saved)) return VANILLA_SETTINGS
+  if (!Number.isFinite(saved)) return { ...VANILLA_SETTINGS, wraithArmor }
 
   return {
     skillPoints: clampSkillPoints(saved),
     boxWidth: clampBoxSize(capacity?.width ?? DEFAULT_BOX.width),
     boxHeight: clampBoxSize(capacity?.height ?? DEFAULT_BOX.height),
+    wraithArmor,
   }
 }
